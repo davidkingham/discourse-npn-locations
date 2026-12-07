@@ -5,6 +5,7 @@ import { withPluginApi } from "discourse/lib/plugin-api";
 import Composer from "discourse/models/composer";
 import NavItem from "discourse/models/nav-item";
 import { i18n } from "discourse-i18n";
+import PosterNameFlags from "../components/poster-name-flags";
 
 const NEW_TOPIC_KEY = "new_topic";
 
@@ -45,6 +46,12 @@ export default {
     const siteSettings = container.lookup("service:site-settings");
 
     withPluginApi((api) => {
+      // Show the poster's flags in the post header's name row.
+      api.renderAfterWrapperOutlet(
+        "post-meta-data-poster-name",
+        PosterNameFlags
+      );
+
       api.modifyClass(
         "controller:users",
         (Superclass) =>

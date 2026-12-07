@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
-import LocationFlags from "../../components/location-flags";
 import { geoLocationFormat } from "../../lib/location-utilities";
 
 export default class LocationMapComponent extends Component {
@@ -32,9 +31,12 @@ export default class LocationMapComponent extends Component {
 
   <template>
     {{yield}}
-    <div class="location-summary">
-      <div class="user-location">{{this.locationText}}</div>
-      <LocationFlags @geoLocation={{this.geoLocation}} />
-    </div>
+    {{! Flags now render in the name row (see poster-name-flags). This row
+        only appears when there is location text to show. }}
+    {{#if this.locationText}}
+      <div class="location-summary">
+        <div class="user-location">{{this.locationText}}</div>
+      </div>
+    {{/if}}
   </template>
 }
