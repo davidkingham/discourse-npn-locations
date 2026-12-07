@@ -136,12 +136,14 @@ body:has(.user-location-selector) .pref-location {
     .user-location {
       padding: 0 11px 0 11px;
     }
+  }
 
-    .location-flags {
-      padding: 0 11px 0 0;
-
-      --flag-height: 1.125em;
-    }
+  // Flags inside the post header's name row, after the name and title.
+  .topic-meta-data .names .location-flags {
+    --flag-height: 1em;
+    margin-left: 0.5em;
+    align-self: center;
+    vertical-align: middle;
   }
 }
 
