@@ -1,6 +1,8 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
 
+const FLAG_IMAGE_VERSION = 2;
+
 export default class NationalFlagComponent extends Component {
   @service site;
 
@@ -17,11 +19,14 @@ export default class NationalFlagComponent extends Component {
     return match?.name || this.args.countryCode;
   }
 
+  // Bump FLAG_IMAGE_VERSION whenever the flag images change, so browsers
+  // and the CDN fetch the new files instead of serving cached old ones.
   get fileName() {
     return (
       "/plugins/discourse-npn-locations/images/nationalflags/" +
       this.code +
-      ".png"
+      ".png?v=" +
+      FLAG_IMAGE_VERSION
     );
   }
 
