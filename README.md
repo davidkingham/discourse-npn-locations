@@ -17,6 +17,9 @@ directory — and layers on site-specific additions.
   flags now, extensible to other countries) derived from `geo_location.state`, plus a cleaner flag
   display. This replaces the standalone
   [discourse-nationalflags](https://github.com/chapoi/discourse-nationalflags) plugin.
+  Country flag images in `public/images/nationalflags/` are the 250px PNGs from the public domain
+  [svg-country-flags](https://www.npmjs.com/package/svg-country-flags) package (v1.2.10), so each
+  flag keeps its real proportions (the US flag is 19:10, not 4:3).
 
 ## Maintenance log
 
