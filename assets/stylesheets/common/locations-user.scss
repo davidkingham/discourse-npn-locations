@@ -141,9 +141,10 @@ body:has(.user-location-selector) .pref-location {
   // Flags inside the post header's name row, after the name and title.
   // The name row is a flex container that can shrink its children, and
   // theme rules for `.names span` / `img` can leak in, so pin the layout:
-  // flags side by side, never shrunk, all the same height as the text.
+  // flags side by side, never shrunk. Kept small and muted so they don't
+  // compete with the name and title; full color when hovering the post.
   .topic-meta-data .names .location-flags {
-    --flag-height: 0.9em;
+    --flag-height: 0.75em;
     display: inline-flex;
     flex-flow: row nowrap;
     flex: 0 0 auto;
@@ -163,6 +164,20 @@ body:has(.user-location-selector) .pref-location {
       max-height: none;
       margin: 0;
       object-fit: initial;
+      box-shadow: none;
+      opacity: 0.7;
+      filter: saturate(0.6);
+      transition:
+        opacity 0.15s,
+        filter 0.15s;
+    }
+  }
+
+  .topic-post:hover .topic-meta-data .names .location-flags {
+    .national-flag,
+    .subdivision-flag {
+      opacity: 1;
+      filter: none;
     }
   }
 }

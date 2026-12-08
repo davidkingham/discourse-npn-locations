@@ -1,8 +1,20 @@
 import Component from "@glimmer/component";
+import { service } from "@ember/service";
 
 export default class NationalFlagComponent extends Component {
+  @service site;
+
   get code() {
     return this.args.countryCode?.toLowerCase();
+  }
+
+  // Full country name for the tooltip and alt text, e.g. "United States".
+  // Falls back to the code if the name isn't known.
+  get countryName() {
+    const match = this.site.country_codes?.find(
+      (c) => String(c.code ?? "").toLowerCase() === this.code
+    );
+    return match?.name || this.args.countryCode;
   }
 
   get fileName() {
@@ -18,8 +30,8 @@ export default class NationalFlagComponent extends Component {
       <img
         class="national-flag"
         src={{this.fileName}}
-        title={{@countryCode}}
-        alt={{@countryCode}}
+        title={{this.countryName}}
+        alt={{this.countryName}}
         loading="lazy"
       />
     {{/if}}
