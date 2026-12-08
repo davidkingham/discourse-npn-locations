@@ -164,7 +164,7 @@ body:has(.user-location-selector) .pref-location {
       max-height: none;
       margin: 0;
       object-fit: initial;
-      box-shadow: none;
+      box-shadow: 0 0 0 1px rgb(var(--primary-rgb), 0.35);
       opacity: 0.7;
       filter: saturate(0.6);
       transition:
@@ -196,7 +196,10 @@ body:has(.user-location-selector) .pref-location {
     width: auto;
     display: block;
     border-radius: 2px;
-    box-shadow: 0 0 0 1px rgb(0, 0, 0, 0.1);
+
+    // Thin outline in the theme's text color: dark on light themes, light
+    // on dark ones, so white or dark flags still stand off the background.
+    box-shadow: 0 0 0 1px rgb(var(--primary-rgb), 0.25);
     object-fit: contain;
   }
 }
