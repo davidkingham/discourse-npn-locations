@@ -164,7 +164,8 @@ body:has(.user-location-selector) .pref-location {
       max-height: none;
       margin: 0;
       object-fit: initial;
-      box-shadow: 0 0 0 1px rgb(var(--primary-rgb), 0.35);
+      box-shadow: none;
+      outline-color: rgb(var(--primary-rgb), 0.35);
       opacity: 0.7;
       filter: saturate(0.6);
       transition:
@@ -195,11 +196,15 @@ body:has(.user-location-selector) .pref-location {
     height: var(--flag-height);
     width: auto;
     display: block;
-    border-radius: 2px;
+    border-radius: 0;
 
-    // Thin outline in the theme's text color: dark on light themes, light
-    // on dark ones, so white or dark flags still stand off the background.
-    box-shadow: 0 0 0 1px rgb(var(--primary-rgb), 0.25);
+    // Thin outline in the theme's text color (dark on light themes, light
+    // on dark ones) so white or dark flags still stand off the background.
+    // Drawn just inside the image edge, so it can't drift off the flag or
+    // show as a separate gray shape when the image is scaled.
+    box-shadow: none;
+    outline: 1px solid rgb(var(--primary-rgb), 0.25);
+    outline-offset: -1px;
     object-fit: contain;
   }
 }
