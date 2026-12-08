@@ -12,7 +12,7 @@ export default class NationalFlagComponent extends Component {
   // Falls back to the code if the name isn't known.
   get countryName() {
     const match = this.site.country_codes?.find(
-      (c) => c.code?.toLowerCase() === this.code
+      (c) => String(c.code ?? "").toLowerCase() === this.code
     );
     return match?.name || this.args.countryCode;
   }
