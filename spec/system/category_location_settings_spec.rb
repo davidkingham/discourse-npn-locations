@@ -26,12 +26,11 @@ RSpec.describe "Category location settings" do
 
   before do
     SiteSetting.location_enabled = true
-    SiteSetting.enable_simplified_category_creation = true
 
     sign_in(admin)
   end
 
-  it "saves location custom fields from the simplified category settings form" do
+  it "saves location custom fields from the category settings form" do
     category_page.visit_settings(category)
 
     toggle_location_setting(I18n.t("js.category.location_enabled"))
