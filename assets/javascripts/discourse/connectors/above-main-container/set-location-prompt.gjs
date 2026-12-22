@@ -8,30 +8,25 @@ import { ajax } from "discourse/lib/ajax";
 import { i18n } from "discourse-i18n";
 import LocationSelector from "../../components/location-selector";
 
-const DISMISS_KEY = "npn-location-prompt-dismissed";
+const DISMISS_KEY = "npn_location_prompt_dismissed_at";
+const SNOOZE_MS = 30 * 24 * 60 * 60 * 1000;
 // UI-only keys the selector attaches to results; not part of the stored location.
 const NON_GEO_KEYS = ["id", "geoAttrs", "showType", "provider"];
 
 // Site-wide banner prompting logged-in users with no saved location to add one,
 // so the users map stays current. Lets them set it inline via the geocoded
-// LocationSelector, or fall back to a setup page link.
+// LocationSelector. The profile photo banner in discourse-npn-full-name-usernames
+// waits while an element with the class `set-location-prompt` is on the page.
 export default class SetLocationPrompt extends Component {
   @service currentUser;
+  @service keyValueStore;
   @service router;
   @service siteSettings;
 
   @tracked selectedGeo = null;
   @tracked saving = false;
   @tracked error = null;
-  @tracked dismissed = this.readDismissed();
-
-  readDismissed() {
-    try {
-      return window.sessionStorage?.getItem(DISMISS_KEY) === "1";
-    } catch {
-      return false;
-    }
-  }
+  @tracked dismissedAt = Number(this.keyValueStore.get(DISMISS_KEY)) || 0;
 
   // These two read with `get`, because a plain read doesn't notice the `set`
   // after saving, and the banner would stay until the next page load.
@@ -51,14 +46,25 @@ export default class SetLocationPrompt extends Component {
     return this.router.currentRouteName?.startsWith("user-api-key") ?? false;
   }
 
+  // The Post page of discourse-npn-submissions. Its form comes first there.
+  get onSubmitPage() {
+    return this.router.currentRouteName === "submit";
+  }
+
+  // "Maybe later" hides the banner for 30 days in this browser.
+  get snoozed() {
+    return Date.now() - this.dismissedAt < SNOOZE_MS;
+  }
+
   get shouldShow() {
     return (
       this.siteSettings.location_prompt_enabled &&
       this.currentUser &&
       !this.onApiKeyPage &&
+      !this.onSubmitPage &&
       !this.hasLocation &&
       !this.optedOut &&
-      !this.dismissed
+      !this.snoozed
     );
   }
 
@@ -125,12 +131,11 @@ export default class SetLocationPrompt extends Component {
 
   @action
   dismiss() {
-    try {
-      window.sessionStorage?.setItem(DISMISS_KEY, "1");
-    } catch {
-      // sessionStorage unavailable (e.g. private mode); dismiss for this view only
-    }
-    this.dismissed = true;
+    this.dismissedAt = Date.now();
+    this.keyValueStore.set({
+      key: DISMISS_KEY,
+      value: String(this.dismissedAt),
+    });
   }
 
   <template>

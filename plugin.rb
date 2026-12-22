@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 # name: discourse-npn-locations
 # about: Tools for handling locations in Discourse (NPN fork of discourse-locations)
-# version: 7.2.0-npn.14
+# version: 7.2.0-npn.15
 # authors: Robert Barrow, Angus McLeod (fork maintained by David Kingham)
 # contact_emails: david@exploringexposure.com
 # url: https://github.com/davidkingham/discourse-npn-locations
@@ -155,8 +155,8 @@ after_initialize do
   end
 
   # Per-user permanent opt-out of the "set your location" prompt, for users who
-  # don't want to share a location. Persists across devices (unlike the
-  # session-only dismiss).
+  # don't want to share a location. Persists across devices (unlike "Maybe
+  # later", which hides it for 30 days in one browser).
   User.register_custom_field_type("dismissed_location_prompt", :boolean)
   if defined?(register_editable_user_custom_field)
     register_editable_user_custom_field("dismissed_location_prompt")
