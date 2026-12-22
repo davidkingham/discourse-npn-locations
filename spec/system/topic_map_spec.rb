@@ -197,6 +197,19 @@ RSpec.describe "Topic map" do
     expect(topic_map_page.has_marker_count?(0)).to eq(true)
   end
 
+  it "says when a search finds nothing" do
+    topic_map_page.visit_general
+    expect(topic_map_page.has_marker_count?(4)).to eq(true)
+    expect(topic_map_page.has_no_empty_search_message?).to eq(true)
+
+    topic_map_page.search("nowhere")
+    expect(topic_map_page.has_empty_search_message?).to eq(true)
+
+    topic_map_page.search("")
+    expect(topic_map_page.has_marker_count?(4)).to eq(true)
+    expect(topic_map_page.has_no_empty_search_message?).to eq(true)
+  end
+
   shared_examples "a map that opens and closes" do
     it "goes in and out of full screen, and closes on a press outside" do
       open_map

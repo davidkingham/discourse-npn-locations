@@ -411,6 +411,21 @@
     }
   }
 
+  .search-status {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin-top: 5px;
+  }
+
+  .no-results {
+    display: block;
+    padding: 5px 10px;
+    border: 1px solid var(--primary-low);
+    border-radius: 4px;
+    background: var(--secondary);
+  }
+
   &.guest {
     margin-left: 0;
   }

@@ -89,6 +89,14 @@ module PageObjects
         page.has_no_css?(".locations-map", wait: 10)
       end
 
+      def has_empty_search_message?
+        page.has_css?(".map-search [role='status']", text: I18n.t("js.search.no_results"))
+      end
+
+      def has_no_empty_search_message?
+        page.has_no_css?(".map-search [role='status']", text: I18n.t("js.search.no_results"))
+      end
+
       def has_marker_count?(count)
         page.has_css?(".leaflet-marker-icon", count: count, wait: 10)
       end

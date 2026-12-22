@@ -72,6 +72,14 @@ export default class LocationMapComponent extends Component {
     );
   }
 
+  get searchFoundNothing() {
+    return (
+      this.mapObjs.map &&
+      this.searchFilter !== "" &&
+      this.filteredLocations.length === 0
+    );
+  }
+
   // On phones the search has a solid background, so markers have to fit below it
   get heightUnderSearch() {
     if (!this.isMultipleLocations || this.capabilities.viewport.sm) {
@@ -665,6 +673,11 @@ export default class LocationMapComponent extends Component {
                   {{i18n "map.search.city"}}
                 </label>
               </span>
+            {{/if}}
+          </span>
+          <span class="search-status" role="status">
+            {{#if this.searchFoundNothing}}
+              <span class="no-results">{{i18n "search.no_results"}}</span>
             {{/if}}
           </span>
         {{/if}}
