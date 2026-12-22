@@ -51,6 +51,14 @@
       min-height: 36px;
     }
   }
+
+  // Out of the flow, so that the empty message takes no row of its own
+  .search-status {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin-top: 5px;
+  }
 }
 
 .user-main

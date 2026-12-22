@@ -63,6 +63,11 @@
   box-shadow: 0 1px 5px rgb(0, 0, 0, 0.4);
 }
 
+// In full screen its own box is empty, and it would cover part of the header
+.map-container.small:has(> .locations-map.expanded) {
+  display: contents;
+}
+
 .composer-controls-location {
   margin: 0 0 5px 5px;
 }
@@ -409,13 +414,6 @@
       margin: 0;
       font-weight: normal;
     }
-  }
-
-  .search-status {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    margin-top: 5px;
   }
 
   .no-results {

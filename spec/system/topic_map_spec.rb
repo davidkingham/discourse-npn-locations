@@ -222,6 +222,15 @@ RSpec.describe "Topic map" do
       find(outside).click
       expect(topic_map_page.has_no_map?).to eq(true)
     end
+
+    it "leaves the header free in full screen" do
+      open_map
+      topic_map_page.expand
+      expect(topic_map_page.has_map_below_header?).to eq(true)
+
+      find(".d-header .contents").click
+      expect(topic_map_page.has_no_map?).to eq(true)
+    end
   end
 
   context "with the map on a topic" do
