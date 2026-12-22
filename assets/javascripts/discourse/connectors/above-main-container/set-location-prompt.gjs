@@ -9,14 +9,21 @@ import { i18n } from "discourse-i18n";
 import LocationSelector from "../../components/location-selector";
 
 const DISMISS_KEY = "npn_location_prompt_dismissed_at";
-const SNOOZE_MS = 30 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const SNOOZE_MS = 30 * DAY_MS;
+// Not a week: someone who visits every second week would always meet the same
+// banner.
+const TURN_MS = 4 * DAY_MS;
 // UI-only keys the selector attaches to results; not part of the stored location.
 const NON_GEO_KEYS = ["id", "geoAttrs", "showType", "provider"];
 
 // Site-wide banner prompting logged-in users with no saved location to add one,
 // so the users map stays current. Lets them set it inline via the geocoded
-// LocationSelector. The profile photo banner in discourse-npn-full-name-usernames
-// waits while an element with the class `set-location-prompt` is on the page.
+// LocationSelector.
+//
+// discourse-npn-full-name-usernames asks for a profile photo in the same spot.
+// When a member would get both banners, its stylesheet shows one: this one, or
+// the photo's while this one has the class `--yields`.
 export default class SetLocationPrompt extends Component {
   @service currentUser;
   @service keyValueStore;
@@ -46,9 +53,12 @@ export default class SetLocationPrompt extends Component {
     return this.router.currentRouteName?.startsWith("user-api-key") ?? false;
   }
 
-  // The Post page of discourse-npn-submissions. Its form comes first there.
-  get onSubmitPage() {
-    return this.router.currentRouteName === "submit";
+  // The Post page (`submit`, in discourse-npn-submissions) starts with its form.
+  // Preferences has a place field of its own, and is where the photo banner
+  // leads to.
+  get onQuietPage() {
+    const route = this.router.currentRouteName;
+    return route === "submit" || route?.startsWith("preferences");
   }
 
   // "Maybe later" hides the banner for 30 days in this browser.
@@ -56,12 +66,19 @@ export default class SetLocationPrompt extends Component {
     return Date.now() - this.dismissedAt < SNOOZE_MS;
   }
 
+  // Every other turn goes to the photo banner. The turns follow the calendar, so
+  // they hold after signing out, on every device, and when a browser clears its
+  // storage.
+  get yields() {
+    return Math.floor(Date.now() / TURN_MS) % 2 === 1;
+  }
+
   get shouldShow() {
     return (
       this.siteSettings.location_prompt_enabled &&
       this.currentUser &&
       !this.onApiKeyPage &&
-      !this.onSubmitPage &&
+      !this.onQuietPage &&
       !this.hasLocation &&
       !this.optedOut &&
       !this.snoozed
@@ -140,7 +157,7 @@ export default class SetLocationPrompt extends Component {
 
   <template>
     {{#if this.shouldShow}}
-      <div class="set-location-prompt alert">
+      <div class="set-location-prompt alert {{if this.yields '--yields'}}">
         <div class="set-location-prompt__text">
           <h2 class="set-location-prompt__title">
             {{icon "location-dot"}}

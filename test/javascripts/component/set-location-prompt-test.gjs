@@ -72,16 +72,41 @@ module(
       assert.dom(PROMPT).exists();
     });
 
-    test("it stays off the Post page", async function (assert) {
+    test("it lets the photo banner go first every other four days", async function (assert) {
+      const start = new Date("2027-01-06").getTime();
+      const clock = sinon.useFakeTimers({ now: start, toFake: ["Date"] });
+      const yields = [];
+
+      for (let day = 0; day < 16; day += 2) {
+        clock.setSystemTime(start + day * DAY_MS);
+        await render(<template><SetLocationPrompt /></template>);
+        yields.push(document.querySelector(PROMPT).matches(".--yields"));
+      }
+
+      assert.deepEqual(yields, [
+        false,
+        false,
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+      ]);
+    });
+
+    test("it stays off the Post page and Preferences", async function (assert) {
       const route = sinon.stub(this.router, "currentRouteName");
 
       route.value("discovery.latest");
       await render(<template><SetLocationPrompt /></template>);
       assert.dom(PROMPT).exists();
 
-      route.value("submit");
-      await render(<template><SetLocationPrompt /></template>);
-      assert.dom(PROMPT).doesNotExist();
+      for (const name of ["submit", "preferences.account"]) {
+        route.value(name);
+        await render(<template><SetLocationPrompt /></template>);
+        assert.dom(PROMPT).doesNotExist(name);
+      }
     });
   }
 );
