@@ -52,10 +52,12 @@ RSpec.describe "Topic map" do
 
   let(:topic_map_page) { PageObjects::Pages::TopicMap.new }
 
-  def create_topic_with_location(title:, category:, lat:, lon:)
+  def create_topic_with_location(title:, category:, lat:, lon:, **address)
     topic = Fabricate(:topic, user: admin, category: category, title: title)
 
-    topic.custom_fields["location"] = { "geo_location" => { "lat" => lat.to_s, "lon" => lon.to_s } }
+    topic.custom_fields["location"] = {
+      "geo_location" => { "lat" => lat.to_s, "lon" => lon.to_s, **address.stringify_keys },
+    }
     topic.custom_fields["has_geo_location"] = true
     topic.save_custom_fields(true)
 
@@ -104,6 +106,8 @@ RSpec.describe "Topic map" do
       category: europe_category,
       lat: 48.8566,
       lon: 2.3522,
+      address: "Paris, France",
+      city: "Paris",
     )
 
     sign_in(admin)
@@ -153,5 +157,43 @@ RSpec.describe "Topic map" do
     expect(topic_map_page.has_marker_count?(4)).to eq(true)
     expect(topic_map_page.has_topic_tooltip?("Coolest thing you have seen today")).to eq(true)
     expect(topic_map_page.has_topic_tooltip?("The Room Appreciation Topic")).to eq(true)
+  end
+
+  it "searches the geocoded address, and searches again when the choice changes" do
+    topic_map_page.visit_general
+    expect(topic_map_page.has_marker_count?(4)).to eq(true)
+
+    topic_map_page.search("paris")
+    expect(topic_map_page.has_marker_count?(0)).to eq(true)
+
+    topic_map_page.choose_search_type("Address")
+    expect(topic_map_page.has_marker_count?(1)).to eq(true)
+    expect(topic_map_page.has_topic_tooltip?("Regions child marker")).to eq(true)
+
+    topic_map_page.choose_search_type("City")
+    expect(topic_map_page.has_marker_count?(1)).to eq(true)
+  end
+
+  it "fits the screen on a phone", mobile: true do
+    topic_map_page.visit_general
+
+    expect(topic_map_page.has_map?).to eq(true)
+    expect(topic_map_page.has_search_inside_map?).to eq(true)
+
+    topic_map_page.expand
+    expect(topic_map_page.has_map_below_header?).to eq(true)
+    expect(topic_map_page.has_search_inside_map?).to eq(true)
+  end
+
+  it "clears every marker when searching after leaving full screen" do
+    topic_map_page.visit_general
+    topic_map_page.expand
+    expect(topic_map_page.has_map_below_header?).to eq(true)
+
+    topic_map_page.compress
+    expect(topic_map_page.has_marker_count?(4)).to eq(true)
+
+    topic_map_page.search("nowhere")
+    expect(topic_map_page.has_marker_count?(0)).to eq(true)
   end
 end

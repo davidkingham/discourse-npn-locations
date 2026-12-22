@@ -33,9 +33,24 @@
   width: 100%;
 }
 
-.locations-map.expanded {
-  top: 55px;
-  height: calc(100vh - 55px);
+// The map is light in every color scheme, so the search needs its own background.
+.map-search {
+  input {
+    opacity: 1;
+  }
+
+  .search-filter-type {
+    padding: 0 8px;
+    border: 1px solid var(--primary-low);
+    border-radius: 4px;
+    background: var(--secondary);
+
+    label {
+      display: flex;
+      align-items: center;
+      min-height: 36px;
+    }
+  }
 }
 
 .user-main

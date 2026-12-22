@@ -17,6 +17,65 @@ module PageObjects
         self
       end
 
+      def search(text)
+        find(".map-search input[type='text']").set(text)
+        self
+      end
+
+      def choose_search_type(label)
+        find(".search-filter-type label", text: label).click
+        self
+      end
+
+      def expand
+        find(".map-expand").click
+        self
+      end
+
+      def compress
+        find(".locations-map.expanded .map-expand").click
+        # the map redraws its markers two frames after it shrinks
+        page.evaluate_async_script(<<~JS)
+          const done = arguments[0];
+          let frames = 0;
+          const tick = () => (++frames > 3 ? done() : requestAnimationFrame(tick));
+          tick();
+        JS
+        self
+      end
+
+      def has_search_inside_map?
+        try_until_success do
+          expect(
+            page.evaluate_script(<<~JS),
+              (() => {
+                const map = document.querySelector("#locations-map").getBoundingClientRect();
+                return (
+                  document.documentElement.scrollWidth <= window.innerWidth &&
+                  [...document.querySelectorAll(".map-search input, .map-search label")].every((el) => {
+                    const { left, right, top } = el.getBoundingClientRect();
+                    return left >= map.left && right <= map.right && top >= map.top;
+                  })
+                );
+              })()
+            JS
+          ).to eq(true)
+        end
+        true
+      end
+
+      def has_map_below_header?
+        try_until_success do
+          expect(
+            page.evaluate_script(<<~JS),
+              document.querySelector(".locations-map.expanded")?.getBoundingClientRect().top >=
+                document.querySelector(".d-header").getBoundingClientRect().bottom - 1
+            JS
+          ).to eq(true)
+        end
+        true
+      end
+
       def has_map?
         page.has_css?(".map-component.map-container", wait: 10) &&
           page.has_css?(".locations-map .leaflet-container", wait: 10)
