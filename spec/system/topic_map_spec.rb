@@ -215,20 +215,12 @@ RSpec.describe "Topic map" do
       open_map
       topic_map_page.expand
       expect(topic_map_page.has_map_below_header?).to eq(true)
+      expect(topic_map_page.has_uncovered_header?).to eq(true)
 
       topic_map_page.compress
       expect(topic_map_page.has_small_map?).to eq(true)
 
       find(outside).click
-      expect(topic_map_page.has_no_map?).to eq(true)
-    end
-
-    it "leaves the header free in full screen" do
-      open_map
-      topic_map_page.expand
-      expect(topic_map_page.has_map_below_header?).to eq(true)
-
-      find(".d-header .contents").click
       expect(topic_map_page.has_no_map?).to eq(true)
     end
   end

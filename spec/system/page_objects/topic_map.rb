@@ -76,6 +76,18 @@ module PageObjects
         true
       end
 
+      def has_uncovered_header?
+        page.evaluate_script(<<~JS)
+          (() => {
+            const header = document.querySelector(".d-header");
+            const { left, width, bottom } = header.getBoundingClientRect();
+            return [0.1, 0.3, 0.5, 0.7, 0.9].every((part) =>
+              header.contains(document.elementFromPoint(left + width * part, bottom - 4))
+            );
+          })()
+        JS
+      end
+
       def has_map?
         page.has_css?(".map-component.map-container", wait: 10) &&
           page.has_css?(".locations-map .leaflet-container", wait: 10)
