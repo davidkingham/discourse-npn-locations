@@ -29,6 +29,19 @@ body:has(.user-location-selector) .pref-location {
   display: block;
 }
 
+// The outlet's wrapper sits in a wrapping flex row, so by default it is as wide
+// as its longest line and pushes a long place or web address off the card.
+.location-and-website > span:has(> .replace-location) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.replace-location .website-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .user-preferences .location-selector-container {
   max-width: 552px;
 
@@ -71,6 +84,7 @@ body:has(.user-location-selector) .pref-location {
   margin: 20px 0;
 
   ul {
+    flex-wrap: wrap;
     margin: 0;
   }
 }
@@ -96,25 +110,37 @@ body:has(.user-location-selector) .pref-location {
   display: flex;
   flex-direction: row;
   align-items: center;
+  box-sizing: border-box;
   width: 100%;
 
+  // A long place wraps inside the box. The pin and the flags keep their size.
+  .btn-show-map {
+    max-width: 100%;
+    white-space: normal;
+  }
+
   .location-label {
+    min-width: 0;
     margin: 0 11px 0 5px;
     color: var(--primary);
     text-align: left;
+    overflow-wrap: anywhere;
   }
 
   .location-flags {
     --flag-height: 1.375em;
+    flex-shrink: 0;
   }
 
   .d-icon-location-dot {
+    flex-shrink: 0;
     margin-top: 4px;
     margin-right: 5px;
   }
 
   .map-wrapper {
     position: relative;
+    min-width: 0;
   }
 
   .map-container.small {

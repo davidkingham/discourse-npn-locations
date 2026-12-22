@@ -97,4 +97,72 @@ RSpec.describe "User profile and user card location visibility" do
       )
     end
   end
+
+  describe "on a phone", mobile: true do
+    fab!(:topic) { Fabricate(:topic, user: user_with_location) }
+    fab!(:first_post) { Fabricate(:post, topic: topic, user: user_with_location) }
+
+    let(:geo_location) do
+      {
+        "lat" => "53.2208",
+        "lon" => "-4.2008",
+        "address" => "Llanfairpwllgwyngyll, Isle of Anglesey, Wales, United Kingdom",
+        "countrycode" => "gb",
+        "city" => "Llanfairpwllgwyngyll",
+        "county" => "Isle of Anglesey",
+        "state" => "Wales",
+        "country" => "United Kingdom",
+        "type" => "city",
+      }
+    end
+
+    before do
+      SiteSetting.location_user_profile_format = "city|county|state|country"
+      user_with_location.user_profile.update!(
+        website: "https://example.com/a-long-portfolio-address/galleries/wetlands/in-winter",
+      )
+    end
+
+    # How far the widest of `selector` reaches past either side of `container`.
+    def overhang(selector, container)
+      page.evaluate_script(<<~JS, selector, container)
+        ((selector, container) => {
+          const box = document.querySelector(container).getBoundingClientRect();
+          const parts = [...document.querySelectorAll(selector)].filter(
+            (part) => part.closest(container) && part.offsetParent
+          );
+          return Math.max(
+            ...parts.map((part) => {
+              const { left, right } = part.getBoundingClientRect();
+              return Math.max(box.left - left, right - box.right);
+            })
+          );
+        })(arguments[0], arguments[1])
+      JS
+    end
+
+    it "keeps a long place and web address inside the user card" do
+      page.visit("/t/#{topic.slug}/#{topic.id}")
+      find("a[data-user-card='#{user_with_location.username}']", match: :first).click
+
+      expect(page).to have_css("#user-card .replace-location .location-label", text: "Wales")
+      expect(page).to have_css("#user-card .replace-location .website-name")
+      expect(
+        overhang(".user-location-widget, .location-label, .website-name", "#user-card"),
+      ).to be <= 0
+    end
+
+    it "keeps a long place and web address inside the profile" do
+      page.visit("/u/#{user_with_location.username}/summary")
+
+      expect(page).to have_css(".replace-location .location-label", text: "Wales")
+      expect(page).to have_css(".replace-location .user-profile-website")
+      expect(
+        overhang(
+          ".user-location-widget, .location-label, .user-profile-website",
+          ".location-and-website",
+        ),
+      ).to be <= 0
+    end
+  end
 end
