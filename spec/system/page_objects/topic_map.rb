@@ -81,6 +81,14 @@ module PageObjects
           page.has_css?(".locations-map .leaflet-container", wait: 10)
       end
 
+      def has_small_map?
+        page.has_css?(".locations-map:not(.expanded) .leaflet-container", wait: 10)
+      end
+
+      def has_no_map?
+        page.has_no_css?(".locations-map", wait: 10)
+      end
+
       def has_marker_count?(count)
         page.has_css?(".leaflet-marker-icon", count: count, wait: 10)
       end

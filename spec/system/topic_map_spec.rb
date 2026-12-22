@@ -196,4 +196,82 @@ RSpec.describe "Topic map" do
     topic_map_page.search("nowhere")
     expect(topic_map_page.has_marker_count?(0)).to eq(true)
   end
+
+  shared_examples "a map that opens and closes" do
+    it "goes in and out of full screen, and closes on a press outside" do
+      open_map
+      topic_map_page.expand
+      expect(topic_map_page.has_map_below_header?).to eq(true)
+
+      topic_map_page.compress
+      expect(topic_map_page.has_small_map?).to eq(true)
+
+      find(outside).click
+      expect(topic_map_page.has_no_map?).to eq(true)
+    end
+  end
+
+  context "with the map on a topic" do
+    let(:topic) do
+      create_topic_with_location(
+        title: "A quiet morning by the lagoon",
+        category: software_category,
+        lat: 12.9716,
+        lon: 77.5946,
+      )
+    end
+    let(:outside) { ".d-header .contents" }
+
+    before { Fabricate(:post, topic: topic) }
+
+    def open_map
+      page.visit(topic.relative_url)
+      find(".location-topic-map button").click
+      expect(topic_map_page.has_small_map?).to eq(true)
+    end
+
+    include_examples "a map that opens and closes"
+
+    context "when on a phone", mobile: true do
+      include_examples "a map that opens and closes"
+    end
+  end
+
+  context "with the map on a profile" do
+    fab!(:user) { Fabricate(:user, name: "Made Up Member") }
+
+    let(:outside) { ".user-profile-names" }
+
+    before do
+      SiteSetting.location_users_map = true
+      UserCustomField.create!(
+        user_id: user.id,
+        name: "geo_location",
+        value: { lat: "12.9716", lon: "77.5946", address: "Paris, France" }.to_json,
+      )
+    end
+
+    def open_map
+      page.visit("/u/#{user.username}/summary")
+      find(".btn-show-map").click
+      expect(topic_map_page.has_small_map?).to eq(true)
+    end
+
+    include_examples "a map that opens and closes"
+
+    context "when on a phone", mobile: true do
+      include_examples "a map that opens and closes"
+    end
+
+    it "has no full-screen button on the user card" do
+      topic = Fabricate(:topic, user: user)
+      Fabricate(:post, topic: topic, user: user)
+      page.visit(topic.relative_url)
+      find("a[data-user-card='#{user.username}']", match: :first).click
+      find("#user-card .btn-show-map").click
+
+      expect(topic_map_page.has_small_map?).to eq(true)
+      expect(page).to have_no_css("#user-card .map-expand")
+    end
+  end
 end
