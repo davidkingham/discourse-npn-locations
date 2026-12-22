@@ -33,13 +33,15 @@ export default class SetLocationPrompt extends Component {
     }
   }
 
+  // These two read with `get`, because a plain read doesn't notice the `set`
+  // after saving, and the banner would stay until the next page load.
   get hasLocation() {
-    const geo = this.currentUser?.geo_location;
+    const geo = this.currentUser?.get("geo_location");
     return Boolean(geo && typeof geo === "object" && Object.keys(geo).length);
   }
 
   get optedOut() {
-    return Boolean(this.currentUser?.dismissed_location_prompt);
+    return Boolean(this.currentUser?.get("dismissed_location_prompt"));
   }
 
   // The User API Key pages are where a member authorizes the NPN app. A banner
