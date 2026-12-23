@@ -1,8 +1,21 @@
 # frozen_string_literal: true
 class GeocoderError < StandardError; end
 
+require "geocoder/lookups/base"
+
 module ::Locations
   class Geocode
+    # Geocoder reads the first two as "nothing found", and keeps a broken answer.
+    module RefusedAnswers
+      def check_response_for_errors!(response)
+        super
+        code = response.code.to_i
+        raise_error(Geocoder::RequestDenied) if code == 403
+        raise_error(Geocoder::ServiceUnavailable) if code >= 500
+        parse_raw_data(response.body) if valid_response?(response)
+      end
+    end
+    Geocoder::Lookup::Base.prepend(RefusedAnswers)
 
     REQUEST_PARTS = [
       'street',
@@ -21,24 +34,25 @@ module ::Locations
         lookup: provider.to_sym,
         api_key: api_key,
         timeout: timeout.to_i,
-        cache: Discourse.redis,
-        cache_prefix: 'geocoder:',
+        # Geocoder can only let answers expire in a plain Redis connection.
+        cache: Discourse.redis.without_namespace,
+        cache_options: { prefix: 'geocoder:', expiration: 1.day.to_i },
         use_https: true,
-        always_raise: [
-          SocketError,
-          Errno::ECONNREFUSED,
-          Geocoder::NetworkError,
-          Timeout::Error,
-          Geocoder::OverQueryLimitError,
-          Geocoder::RequestDenied,
-          Geocoder::InvalidRequest,
-          Geocoder::InvalidApiKey,
-          Geocoder::ServiceUnavailable
-        ]
+        always_raise: :all
       )
 
       ## test to see that the config works
-      perform('10 Downing Street')
+      perform('10 Downing Street') if opts.fetch(:check, true)
+    end
+
+    # Runs when the forum starts, which mustn't depend on the map service.
+    def self.set_up
+      # To be removed
+      if SiteSetting.location_geocoding_provider == 'mapzen'
+        SiteSetting.location_geocoding_provider = :nominatim
+      end
+
+      set_config(check: false)
     end
 
     def self.build_query(request)
@@ -133,7 +147,7 @@ module ::Locations
     def self.perform(query, options = {})
       begin
         Geocoder.search(query, options)
-      rescue SocketError, Errno::ECONNREFUSED, Geocoder::NetworkError
+      rescue SocketError, SystemCallError, IOError, OpenSSL::SSL::SSLError, Geocoder::NetworkError
         raise GeocoderError.new I18n.t('location.errors.socket')
       rescue Timeout::Error
         raise GeocoderError.new I18n.t('location.errors.timeout')
@@ -145,7 +159,7 @@ module ::Locations
         raise GeocoderError.new I18n.t('location.errors.request_invalid')
       rescue Geocoder::InvalidApiKey
         raise GeocoderError.new I18n.t('location.errors.api_key')
-      rescue Geocoder::ServiceUnavailable
+      rescue Geocoder::Error
         raise GeocoderError.new I18n.t('location.errors.service_unavailable')
       end
     end
@@ -191,11 +205,6 @@ module ::Locations
 
     def self.add_options(&block)
       custom_options << block
-    end
-
-    def self.revert_to_default_provider
-      SiteSetting.location_geocoding_provider = :nominatim
-      Locations::Geocode.set_config
     end
   end
 end

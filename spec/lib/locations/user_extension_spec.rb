@@ -48,6 +48,14 @@ RSpec.describe Locations::UserExtension do
     expect(JSON.parse(stored)).to eq(town)
   end
 
+  it "keeps the town when a single field is created" do
+    user.create_singular("geo_location", park)
+    expect(JSON.parse(stored)).to eq(town)
+
+    user.create_singular("another_field", "hello")
+    expect(user.reload.custom_fields["another_field"]).to eq("hello")
+  end
+
   it "keeps the state or the country of a place outside a town" do
     user.upsert_custom_fields("geo_location" => park.except("city").to_json)
     expect(JSON.parse(stored)["address"]).to eq("Utah, United States")

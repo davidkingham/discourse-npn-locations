@@ -334,18 +334,7 @@ after_initialize do
     prepend LocationsEdits
   end
 
-  unless Rails.env.test?
-    begin
-      Locations::Geocode.set_config
-    rescue StandardError
-      Locations::Geocode.revert_to_default_provider
-    end
-
-    # To be removed
-    if SiteSetting.location_geocoding_provider == "mapzen"
-      Locations::Geocode.revert_to_default_provider
-    end
-  end
+  Locations::Geocode.set_up unless Rails.env.test?
 
   add_model_callback(SiteSetting, :before_save) do
     if name == "location_geocoding_provider"

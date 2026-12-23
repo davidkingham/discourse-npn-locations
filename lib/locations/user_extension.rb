@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module ::Locations
-  # Members' custom fields are saved through these two methods, also by admins
+  # Members' custom fields are saved through these methods, also by admins
   # and by other plugins.
   module UserExtension
     def save_custom_fields(...)
@@ -26,6 +26,11 @@ module ::Locations
       result = super(fields.merge(key => place))
       locate_town(place)
       result
+    end
+
+    def create_singular(name, value, *)
+      value = Town.to_store(value, nil) if name.to_s == Town::FIELD
+      super
     end
 
     private
