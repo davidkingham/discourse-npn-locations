@@ -14,6 +14,11 @@ const SNOOZE_MS = 30 * DAY_MS;
 // Not a week: someone who visits every second week would always meet the same
 // banner.
 const TURN_MS = 4 * DAY_MS;
+// Discussions, so a member sees the photograph they just posted, and pages that
+// ask for a place or a photo themselves or start with a form. `setup` and
+// `submit` come from discourse-npn-submissions. Keep the same list in the photo
+// banner (see below), or it takes this one's place on these pages.
+const QUIET_PAGES = ["preferences", "setup", "submit", "topic"];
 // UI-only keys the selector attaches to results; not part of the stored location.
 const NON_GEO_KEYS = ["id", "geoAttrs", "showType", "provider"];
 
@@ -53,12 +58,8 @@ export default class SetLocationPrompt extends Component {
     return this.router.currentRouteName?.startsWith("user-api-key") ?? false;
   }
 
-  // The Post page (`submit`, in discourse-npn-submissions) starts with its form.
-  // Preferences has a place field of its own, and is where the photo banner
-  // leads to.
   get onQuietPage() {
-    const route = this.router.currentRouteName;
-    return route === "submit" || route?.startsWith("preferences");
+    return QUIET_PAGES.includes(this.router.currentRouteName?.split(".")[0]);
   }
 
   // "Maybe later" hides the banner for 30 days in this browser.
