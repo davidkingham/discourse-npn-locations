@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 # name: discourse-npn-locations
 # about: Tools for handling locations in Discourse (NPN fork of discourse-locations)
-# version: 7.2.0-npn.16
+# version: 7.2.0-npn.17
 # authors: Robert Barrow, Angus McLeod (fork maintained by David Kingham)
 # contact_emails: david@exploringexposure.com
 # url: https://github.com/davidkingham/discourse-npn-locations
@@ -48,13 +48,14 @@ after_initialize do
     ../app/models/locations/user_location.rb
     ../app/models/locations/topic_location.rb
     ../app/serializers/locations/geo_location_serializer.rb
-    ../app/jobs/regular/locate_member_town.rb
     ../app/controllers/locations/geocode_controller.rb
     ../app/controllers/locations/users_map_controller.rb
     ../app/controllers/locations/regions_controller.rb
     ../app/controllers/locations/admin/region_groups_controller.rb
     ../lib/users_map.rb
   ].each { |path| load File.expand_path(path, __FILE__) }
+
+  require_relative "app/jobs/regular/locate_member_town"
 
   def Locations.parse_geo_location(val)
     return nil if val.blank?

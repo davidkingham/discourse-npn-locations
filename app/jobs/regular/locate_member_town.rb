@@ -6,9 +6,6 @@ module Jobs
   class LocateMemberTown < ::Jobs::Base
     sidekiq_options retry: 10
 
-    class NotLocated < StandardError
-    end
-
     def execute(args)
       user = User.find_by(id: args[:user_id])
       return if user.nil?
@@ -19,7 +16,7 @@ module Jobs
       return if town.nil? || ::Locations::Town.located?(stored)
 
       result = ::Locations::Town.find(user, town)
-      raise NotLocated, "The map service has no answer for a town" if result.nil?
+      return if result.nil?
 
       # Only if the member hasn't saved another place meanwhile.
       field.where(value: stored).update_all(

@@ -81,18 +81,23 @@ RSpec.describe Jobs::LocateMemberTown do
     expect(stored).to include("address" => "Utah, United States", "lat" => 39.0, "lon" => -111.0)
   end
 
-  it "runs again later when the map service refuses or has no answer" do
+  it "runs again later when the map service doesn't answer" do
     save(town)
 
     Locations::Geocode.stubs(:perform).raises(GeocoderError)
-    expect { described_class.new.execute(user_id: user.id) }.to raise_error(GeocoderError)
 
+    expect { described_class.new.execute(user_id: user.id) }.to raise_error(GeocoderError)
+    expect(stored).to eq(town)
+  end
+
+  it "keeps the names of a town that the map service doesn't know" do
+    save(town)
     Locations::Geocode.stubs(:perform).returns([utah])
-    expect { described_class.new.execute(user_id: user.id) }.to raise_error(
-      described_class::NotLocated,
-    )
+
+    described_class.new.execute(user_id: user.id)
 
     expect(stored).to eq(town)
+    expect(Locations::UserLocation.exists?(user_id: user.id)).to eq(false)
   end
 
   it "leaves a place that was saved or cleared meanwhile" do

@@ -26,6 +26,8 @@ module ::Locations
         use_https: true,
         always_raise: [
           SocketError,
+          Errno::ECONNREFUSED,
+          Geocoder::NetworkError,
           Timeout::Error,
           Geocoder::OverQueryLimitError,
           Geocoder::RequestDenied,
@@ -131,7 +133,7 @@ module ::Locations
     def self.perform(query, options = {})
       begin
         Geocoder.search(query, options)
-      rescue SocketError
+      rescue SocketError, Errno::ECONNREFUSED, Geocoder::NetworkError
         raise GeocoderError.new I18n.t('location.errors.socket')
       rescue Timeout::Error
         raise GeocoderError.new I18n.t('location.errors.timeout')

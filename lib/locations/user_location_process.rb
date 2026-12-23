@@ -24,7 +24,7 @@ module ::Locations
           district: nil,
           postalcode: nil,
           international_code: nil,
-          locationtype: nil,
+          locationtype: Town::LEVEL,
           boundingbox: nil
         },
         on_duplicate: :update,
