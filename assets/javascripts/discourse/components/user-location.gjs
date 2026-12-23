@@ -1,11 +1,11 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { hash } from "@ember/helper";
 import { action } from "@ember/object";
-import didInsert from "@ember/render-modifiers/modifiers/did-insert";
-import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { service } from "@ember/service";
 import DButton from "discourse/components/d-button";
 import icon from "discourse/helpers/d-icon";
+import dCloseOnClickOutside from "discourse/ui-kit/modifiers/d-close-on-click-outside";
 import { geoLocationFormat } from "../lib/location-utilities";
 import LocationFlags from "./location-flags";
 import LocationsMap from "./locations-map";
@@ -16,26 +16,17 @@ export default class LocationMapComponent extends Component {
 
   @tracked showMap = false;
 
-  outsideClick = (e) => {
-    if (
-      !this.isDestroying &&
-      !(
-        e.target.closest(".map-expand") ||
-        e.target.closest(".map-attribution") ||
-        e.target.closest(".user-location-widget") ||
-        e.target.closest("#locations-map")
-      )
-    ) {
-      this.showMap = false;
-    }
-  };
-
   get mapButtonLabel() {
     return `location.geo.${this.showMap ? "hide" : "show"}_map`;
   }
 
+  // The card holds fixed elements inside itself, so its map can't fill the screen
+  get isCard() {
+    return this.args.formFactor === "card";
+  }
+
   get showMapButtonLabel() {
-    return this.args.formFactor !== "card" && !this.site.mobileView;
+    return !this.isCard && !this.site.mobileView;
   }
 
   get parsedGeoLocation() {
@@ -76,29 +67,27 @@ export default class LocationMapComponent extends Component {
   }
 
   @action
-  bindClick() {
-    document.addEventListener("click", this.outsideClick);
-  }
-
-  @action
-  unbindClick() {
-    document.removeEventListener("click", this.outsideClick);
-  }
-
-  @action
   toggleMap() {
     this.showMap = !this.showMap;
   }
 
+  @action
+  closeMap() {
+    this.showMap = false;
+  }
+
   <template>
     <div
-      {{didInsert this.bindClick}}
-      {{willDestroy this.unbindClick}}
       class="user-location-widget"
+      {{dCloseOnClickOutside this.closeMap (hash event="click")}}
     >
       {{#if this.showMap}}
         <div class="map-container small">
-          <LocationsMap @mapType="user" @user={{@user}} />
+          <LocationsMap
+            @mapType="user"
+            @user={{@user}}
+            @disableExpand={{this.isCard}}
+          />
         </div>
       {{/if}}
       <div class="map-wrapper">

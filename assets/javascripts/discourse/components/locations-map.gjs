@@ -16,7 +16,10 @@ import {
   setupMap,
 } from "../lib/map-utilities";
 
+const MARKER_HEIGHT = 44;
+
 export default class LocationMapComponent extends Component {
+  @service capabilities;
   @service siteSettings;
   @service store;
   @service session;
@@ -43,11 +46,6 @@ export default class LocationMapComponent extends Component {
     this.getLocationData().then(() => {
       if (!Object.keys(this.mapObjs).length) {
         this.mapObjs = this.initializeMap();
-      } else {
-        if (this.markers) {
-          this.markers.clearLayers();
-          this.markers = null;
-        }
       }
       this.onMapLoad();
       this.locations = [];
@@ -74,18 +72,46 @@ export default class LocationMapComponent extends Component {
     );
   }
 
+  get searchFoundNothing() {
+    return (
+      this.mapObjs.map &&
+      this.searchFilter !== "" &&
+      this.filteredLocations.length === 0
+    );
+  }
+
+  // On phones the search has a solid background, so markers have to fit below it
+  get heightUnderSearch() {
+    if (!this.isMultipleLocations || this.capabilities.viewport.sm) {
+      return 0;
+    }
+
+    const search = document.querySelector("#locations-map .map-search");
+    return Math.min(
+      search.offsetTop + search.offsetHeight + MARKER_HEIGHT,
+      this.mapObjs.map.getSize().y / 2
+    );
+  }
+
   @action
   changeFilterType(event) {
     this.searchFilterType = event.target.value;
+
+    if (this.searchFilter !== "") {
+      this.updateMarkers();
+    }
   }
 
   @action
   filterLocations(event) {
     this.searchFilter = event.target.value;
+    this.updateMarkers();
+  }
 
-    if (this.markers) {
-      this.markers.clearLayers();
-      this.markers = null;
+  updateMarkers() {
+    // setup() applies the search once the map has loaded
+    if (!this.mapObjs.map) {
+      return;
     }
 
     this.gatherLocations();
@@ -191,68 +217,14 @@ export default class LocationMapComponent extends Component {
     ) {
       return false;
     }
-    if (this.isTopicListType) {
-      if (this.searchFilter !== "") {
-        if (this.searchFilterType === "name") {
-          if (topic.location.name) {
-            if (
-              !(
-                topic.location.name
-                  .toLowerCase()
-                  .indexOf(this.searchFilter.toLowerCase()) > -1
-              )
-            ) {
-              return false;
-            }
-          } else {
-            return false;
-          }
-        }
-        if (this.searchFilterType === "address") {
-          if (topic.location.address) {
-            if (
-              !(
-                topic.location.address
-                  .toLowerCase()
-                  .indexOf(this.searchFilter.toLowerCase()) > -1
-              )
-            ) {
-              return false;
-            }
-          } else {
-            return false;
-          }
-        }
-        if (this.searchFilterType === "city") {
-          if (topic.location.city) {
-            if (
-              !(
-                topic.location.city
-                  .toLowerCase()
-                  .indexOf(this.searchFilter.toLowerCase()) > -1
-              )
-            ) {
-              return false;
-            }
-          } else {
-            return false;
-          }
-        }
-        if (this.searchFilterType === "street") {
-          if (topic.location.street) {
-            if (
-              !(
-                topic.location.street
-                  .toLowerCase()
-                  .indexOf(this.searchFilter.toLowerCase()) > -1
-              )
-            ) {
-              return false;
-            }
-          } else {
-            return false;
-          }
-        }
+    if (this.isTopicListType && this.searchFilter !== "") {
+      const value =
+        topic.location[this.searchFilterType] ||
+        this.parseGeoLocation(topic.location.geo_location)[
+          this.searchFilterType
+        ];
+      if (!value?.toLowerCase().includes(this.searchFilter.toLowerCase())) {
+        return false;
       }
     }
     // confirmed
@@ -442,6 +414,7 @@ export default class LocationMapComponent extends Component {
 
     const mapObjs = this.mapObjs;
     const map = mapObjs.map;
+    this.markers?.clearLayers();
     this.markers = this.addMarkers();
     // const topic = this.args.topic;
     const category = this.args.category;
@@ -468,7 +441,15 @@ export default class LocationMapComponent extends Component {
     }
 
     map.invalidateSize(false);
-    setupMap(map, this.markers, boundingbox, zoom, center, this.siteSettings);
+    setupMap(
+      map,
+      this.markers,
+      boundingbox,
+      zoom,
+      center,
+      this.siteSettings,
+      this.heightUnderSearch
+    );
     //map.invalidateSize();
   }
 
@@ -623,6 +604,7 @@ export default class LocationMapComponent extends Component {
         {{#if this.isMultipleLocations}}
           <input
             type="text"
+            aria-label={{i18n "map.search_placeholder"}}
             value={{this.searchFilter}}
             {{on "input" this.filterLocations}}
           />
@@ -691,6 +673,11 @@ export default class LocationMapComponent extends Component {
                   {{i18n "map.search.city"}}
                 </label>
               </span>
+            {{/if}}
+          </span>
+          <span class="search-status" role="status">
+            {{#if this.searchFoundNothing}}
+              <span class="no-results">{{i18n "search.no_results"}}</span>
             {{/if}}
           </span>
         {{/if}}

@@ -63,6 +63,11 @@
   box-shadow: 0 1px 5px rgb(0, 0, 0, 0.4);
 }
 
+// In full screen its own box is empty, and it would cover part of the header
+.map-container.small:has(> .locations-map.expanded) {
+  display: contents;
+}
+
 .composer-controls-location {
   margin: 0 0 5px 5px;
 }
@@ -271,9 +276,9 @@
 
   &.expanded {
     position: fixed !important;
-    height: calc(100vh - 65px);
+    height: calc(100dvh - var(--header-offset));
     width: 100vw;
-    top: 63px;
+    top: var(--header-offset);
     left: 0;
     border: 1px solid var(--primary-low);
     box-shadow: 0 2px 6px -2px rgb(0, 0, 0, 0.4);
@@ -370,11 +375,21 @@
 
 .map-search {
   position: absolute;
-  width: 130px;
-  left: 3px;
   top: 3px;
+  right: 3px;
+  left: 3px;
   z-index: 201;
-  border-radius: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 15px;
+
+  // The bar spans the map, so let the map be dragged and pressed around it.
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
 
   // background-color:  rgba (0, 0, 0, 0.5);
   // opacity: 0.5;
@@ -382,27 +397,31 @@
   input {
     background-color: rgba (0, 0, 0, 0.5);
     opacity: 0.6;
-    color: black;
+    color: var(--primary);
     border: 1px solid var(--primary-low);
   }
 
+  input[type="text"] {
+    margin: 0;
+  }
+
   .search-filter-type {
-    position: relative;
     display: flex;
-    left: 220px;
-    top: -34px;
+    flex-wrap: wrap;
+    gap: 5px;
 
-    span {
-      display: inline-block;
-      position: relative;
-      margin-left: 5px;
-      top: 0;
-      width: 100px;
-
-      label {
-        font-weight: normal;
-      }
+    label {
+      margin: 0;
+      font-weight: normal;
     }
+  }
+
+  .no-results {
+    display: block;
+    padding: 5px 10px;
+    border: 1px solid var(--primary-low);
+    border-radius: 4px;
+    background: var(--secondary);
   }
 
   &.guest {
@@ -476,8 +495,6 @@
 
 .locations-map.expanded .map-search {
   top: 20px;
-  right: 60px;
-  width: 200px;
 
   #map-search-input {
     height: 28px;

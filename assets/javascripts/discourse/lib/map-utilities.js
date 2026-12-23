@@ -54,7 +54,8 @@ const setupMap = function (
   boundingbox,
   zoom,
   center,
-  siteSettings
+  siteSettings,
+  paddingTop = 0
 ) {
   if (boundingbox) {
     let b = boundingbox;
@@ -80,7 +81,7 @@ const setupMap = function (
         markers
           .getBounds()
           .pad(siteSettings.location_marker_map_padding_extent),
-        { maxZoom }
+        { maxZoom, paddingTopLeft: [0, paddingTop] }
       );
     }
   } else {

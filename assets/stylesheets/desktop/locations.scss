@@ -18,3 +18,8 @@
 .composer-controls-location .btn:not(:hover) {
   background: var(--secondary);
 }
+
+// The map is light in every color scheme, so the choices on it stay dark.
+.map-search .search-filter-type label {
+  color: light-dark(var(--primary-high), var(--secondary));
+}

@@ -52,10 +52,12 @@ RSpec.describe "Topic map" do
 
   let(:topic_map_page) { PageObjects::Pages::TopicMap.new }
 
-  def create_topic_with_location(title:, category:, lat:, lon:)
+  def create_topic_with_location(title:, category:, lat:, lon:, **address)
     topic = Fabricate(:topic, user: admin, category: category, title: title)
 
-    topic.custom_fields["location"] = { "geo_location" => { "lat" => lat.to_s, "lon" => lon.to_s } }
+    topic.custom_fields["location"] = {
+      "geo_location" => { "lat" => lat.to_s, "lon" => lon.to_s, **address.stringify_keys },
+    }
     topic.custom_fields["has_geo_location"] = true
     topic.save_custom_fields(true)
 
@@ -104,6 +106,8 @@ RSpec.describe "Topic map" do
       category: europe_category,
       lat: 48.8566,
       lon: 2.3522,
+      address: "Paris, France",
+      city: "Paris",
     )
 
     sign_in(admin)
@@ -153,5 +157,135 @@ RSpec.describe "Topic map" do
     expect(topic_map_page.has_marker_count?(4)).to eq(true)
     expect(topic_map_page.has_topic_tooltip?("Coolest thing you have seen today")).to eq(true)
     expect(topic_map_page.has_topic_tooltip?("The Room Appreciation Topic")).to eq(true)
+  end
+
+  it "searches the geocoded address, and searches again when the choice changes" do
+    topic_map_page.visit_general
+    expect(topic_map_page.has_marker_count?(4)).to eq(true)
+
+    topic_map_page.search("paris")
+    expect(topic_map_page.has_marker_count?(0)).to eq(true)
+
+    topic_map_page.choose_search_type("Address")
+    expect(topic_map_page.has_marker_count?(1)).to eq(true)
+    expect(topic_map_page.has_topic_tooltip?("Regions child marker")).to eq(true)
+
+    topic_map_page.choose_search_type("City")
+    expect(topic_map_page.has_marker_count?(1)).to eq(true)
+  end
+
+  it "fits the screen on a phone", mobile: true do
+    topic_map_page.visit_general
+
+    expect(topic_map_page.has_map?).to eq(true)
+    expect(topic_map_page.has_search_inside_map?).to eq(true)
+
+    topic_map_page.expand
+    expect(topic_map_page.has_map_below_header?).to eq(true)
+    expect(topic_map_page.has_search_inside_map?).to eq(true)
+  end
+
+  it "clears every marker when searching after leaving full screen" do
+    topic_map_page.visit_general
+    topic_map_page.expand
+    expect(topic_map_page.has_map_below_header?).to eq(true)
+
+    topic_map_page.compress
+    expect(topic_map_page.has_marker_count?(4)).to eq(true)
+
+    topic_map_page.search("nowhere")
+    expect(topic_map_page.has_marker_count?(0)).to eq(true)
+  end
+
+  it "says when a search finds nothing" do
+    topic_map_page.visit_general
+    expect(topic_map_page.has_marker_count?(4)).to eq(true)
+    expect(topic_map_page.has_no_empty_search_message?).to eq(true)
+
+    topic_map_page.search("nowhere")
+    expect(topic_map_page.has_empty_search_message?).to eq(true)
+
+    topic_map_page.search("")
+    expect(topic_map_page.has_marker_count?(4)).to eq(true)
+    expect(topic_map_page.has_no_empty_search_message?).to eq(true)
+  end
+
+  shared_examples "a map that opens and closes" do
+    it "goes in and out of full screen, and closes on a press outside" do
+      open_map
+      topic_map_page.expand
+      expect(topic_map_page.has_map_below_header?).to eq(true)
+      expect(topic_map_page.has_uncovered_header?).to eq(true)
+
+      topic_map_page.compress
+      expect(topic_map_page.has_small_map?).to eq(true)
+
+      find(outside).click
+      expect(topic_map_page.has_no_map?).to eq(true)
+    end
+  end
+
+  context "with the map on a topic" do
+    let(:topic) do
+      create_topic_with_location(
+        title: "A quiet morning by the lagoon",
+        category: software_category,
+        lat: 12.9716,
+        lon: 77.5946,
+      )
+    end
+    let(:outside) { ".d-header .contents" }
+
+    before { Fabricate(:post, topic: topic) }
+
+    def open_map
+      page.visit(topic.relative_url)
+      find(".location-topic-map button").click
+      expect(topic_map_page.has_small_map?).to eq(true)
+    end
+
+    include_examples "a map that opens and closes"
+
+    context "when on a phone", mobile: true do
+      include_examples "a map that opens and closes"
+    end
+  end
+
+  context "with the map on a profile" do
+    fab!(:user) { Fabricate(:user, name: "Made Up Member") }
+
+    let(:outside) { ".user-profile-names" }
+
+    before do
+      SiteSetting.location_users_map = true
+      UserCustomField.create!(
+        user_id: user.id,
+        name: "geo_location",
+        value: { lat: "12.9716", lon: "77.5946", address: "Paris, France" }.to_json,
+      )
+    end
+
+    def open_map
+      page.visit("/u/#{user.username}/summary")
+      find(".btn-show-map").click
+      expect(topic_map_page.has_small_map?).to eq(true)
+    end
+
+    include_examples "a map that opens and closes"
+
+    context "when on a phone", mobile: true do
+      include_examples "a map that opens and closes"
+    end
+
+    it "has no full-screen button on the user card" do
+      topic = Fabricate(:topic, user: user)
+      Fabricate(:post, topic: topic, user: user)
+      page.visit(topic.relative_url)
+      find("a[data-user-card='#{user.username}']", match: :first).click
+      find("#user-card .btn-show-map").click
+
+      expect(topic_map_page.has_small_map?).to eq(true)
+      expect(page).to have_no_css("#user-card .map-expand")
+    end
   end
 end
