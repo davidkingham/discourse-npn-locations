@@ -55,7 +55,9 @@ module("Discourse Locations | Component | location-selector", function (hooks) {
       </template>
     );
     await fillIn(INPUT, "example");
-    assert.dom(RESULT).exists({ count: 1 }, "a place without a town is left out");
+    assert
+      .dom(RESULT)
+      .exists({ count: 1 }, "a place without a town is left out");
 
     await click(RESULT);
     assert.deepEqual(this.picked, TOWN);
