@@ -8,38 +8,42 @@ import { ajax } from "discourse/lib/ajax";
 import { i18n } from "discourse-i18n";
 import LocationSelector from "../../components/location-selector";
 
-const DISMISS_KEY = "npn-location-prompt-dismissed";
+const DISMISS_KEY = "npn_location_prompt_dismissed_at";
+const DAY_MS = 24 * 60 * 60 * 1000;
+const SNOOZE_MS = 30 * DAY_MS;
+// Not a week: someone who visits every second week would always meet the same
+// banner.
+const TURN_MS = 4 * DAY_MS;
 // UI-only keys the selector attaches to results; not part of the stored location.
 const NON_GEO_KEYS = ["id", "geoAttrs", "showType", "provider"];
 
 // Site-wide banner prompting logged-in users with no saved location to add one,
 // so the users map stays current. Lets them set it inline via the geocoded
-// LocationSelector, or fall back to a setup page link.
+// LocationSelector.
+//
+// discourse-npn-full-name-usernames asks for a profile photo in the same spot.
+// When a member would get both banners, its stylesheet shows one: this one, or
+// the photo's while this one has the class `--yields`.
 export default class SetLocationPrompt extends Component {
   @service currentUser;
+  @service keyValueStore;
   @service router;
   @service siteSettings;
 
   @tracked selectedGeo = null;
   @tracked saving = false;
   @tracked error = null;
-  @tracked dismissed = this.readDismissed();
+  @tracked dismissedAt = Number(this.keyValueStore.get(DISMISS_KEY)) || 0;
 
-  readDismissed() {
-    try {
-      return window.sessionStorage?.getItem(DISMISS_KEY) === "1";
-    } catch {
-      return false;
-    }
-  }
-
+  // These two read with `get`, because a plain read doesn't notice the `set`
+  // after saving, and the banner would stay until the next page load.
   get hasLocation() {
-    const geo = this.currentUser?.geo_location;
+    const geo = this.currentUser?.get("geo_location");
     return Boolean(geo && typeof geo === "object" && Object.keys(geo).length);
   }
 
   get optedOut() {
-    return Boolean(this.currentUser?.dismissed_location_prompt);
+    return Boolean(this.currentUser?.get("dismissed_location_prompt"));
   }
 
   // The User API Key pages are where a member authorizes the NPN app. A banner
@@ -49,14 +53,35 @@ export default class SetLocationPrompt extends Component {
     return this.router.currentRouteName?.startsWith("user-api-key") ?? false;
   }
 
+  // The Post page (`submit`, in discourse-npn-submissions) starts with its form.
+  // Preferences has a place field of its own, and is where the photo banner
+  // leads to.
+  get onQuietPage() {
+    const route = this.router.currentRouteName;
+    return route === "submit" || route?.startsWith("preferences");
+  }
+
+  // "Maybe later" hides the banner for 30 days in this browser.
+  get snoozed() {
+    return Date.now() - this.dismissedAt < SNOOZE_MS;
+  }
+
+  // Every other turn goes to the photo banner. The turns follow the calendar, so
+  // they hold after signing out, on every device, and when a browser clears its
+  // storage.
+  get yields() {
+    return Math.floor(Date.now() / TURN_MS) % 2 === 1;
+  }
+
   get shouldShow() {
     return (
       this.siteSettings.location_prompt_enabled &&
       this.currentUser &&
       !this.onApiKeyPage &&
+      !this.onQuietPage &&
       !this.hasLocation &&
       !this.optedOut &&
-      !this.dismissed
+      !this.snoozed
     );
   }
 
@@ -123,17 +148,16 @@ export default class SetLocationPrompt extends Component {
 
   @action
   dismiss() {
-    try {
-      window.sessionStorage?.setItem(DISMISS_KEY, "1");
-    } catch {
-      // sessionStorage unavailable (e.g. private mode); dismiss for this view only
-    }
-    this.dismissed = true;
+    this.dismissedAt = Date.now();
+    this.keyValueStore.set({
+      key: DISMISS_KEY,
+      value: String(this.dismissedAt),
+    });
   }
 
   <template>
     {{#if this.shouldShow}}
-      <div class="set-location-prompt alert">
+      <div class="set-location-prompt alert {{if this.yields '--yields'}}">
         <div class="set-location-prompt__text">
           <h2 class="set-location-prompt__title">
             {{icon "location-dot"}}

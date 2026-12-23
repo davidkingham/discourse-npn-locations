@@ -155,8 +155,8 @@ after_initialize do
   end
 
   # Per-user permanent opt-out of the "set your location" prompt, for users who
-  # don't want to share a location. Persists across devices (unlike the
-  # session-only dismiss).
+  # don't want to share a location. Persists across devices (unlike "Maybe
+  # later", which hides it for 30 days in one browser).
   User.register_custom_field_type("dismissed_location_prompt", :boolean)
   if defined?(register_editable_user_custom_field)
     register_editable_user_custom_field("dismissed_location_prompt")
