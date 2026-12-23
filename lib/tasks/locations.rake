@@ -37,7 +37,7 @@ def refresh_user_location_table(args)
         .limit(batch)
         .each do |user|
           if !missing_only.to_i.zero? && ::Locations::UserLocation.find_by(user_id: user.id).nil? || missing_only.to_i.zero?
-            Locations::UserLocationProcess.upsert(user.id)
+            Locations::UserLocationProcess.sync(user.id)
             sleep(delay) if delay
           end
           print_status(refreshed += 1, total)

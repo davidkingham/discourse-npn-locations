@@ -3,29 +3,32 @@
 module ::Locations
   class UserLocationProcess
 
-    def self.upsert(user_id)
-      user = User.find_by(id: user_id)
+    # Brings the member's row on the map in line with the place they saved.
+    def self.sync(user_id)
+      place = Locations.parse_geo_location(
+        UserCustomField.where(user_id: user_id, name: Town::FIELD).pick(:value)
+      )
+      return delete(user_id) if place.blank?
+      return unless Town.located?(place)
 
-      return if user.nil? || !user.custom_fields['geo_location'].present? ||
-        user.custom_fields['geo_location'].blank? || !user.custom_fields['geo_location']['lat'].present? ||
-        !user.custom_fields['geo_location']['lon'].present?
-
-      ::Locations::UserLocation.upsert({
+      ::Locations::UserLocation.upsert(
+        {
           user_id: user_id,
-          latitude: user.custom_fields['geo_location']['lat'],
-          longitude: user.custom_fields['geo_location']['lon'],
-          street: user.custom_fields['geo_location']['street'] || nil,
-          district: user.custom_fields['geo_location']['district'] || nil,
-          city: user.custom_fields['geo_location']['city'] || nil,
-          state: user.custom_fields['geo_location']['state'] || nil,
-          postalcode: user.custom_fields['geo_location']['postalcode'] || nil,
-          country: user.custom_fields['geo_location']['country'] || nil,
-          countrycode: user.custom_fields['geo_location']['countrycode'] || nil,
-          international_code: user.custom_fields['geo_location']['international_code'] || nil,
-          locationtype: user.custom_fields['geo_location']['type'] || nil,
-          boundingbox: user.custom_fields['geo_location']['boundingbox'] || nil,
+          latitude: place["lat"],
+          longitude: place["lon"],
+          city: place["city"],
+          state: place["state"],
+          country: place["country"],
+          countrycode: place["countrycode"],
+          street: nil,
+          district: nil,
+          postalcode: nil,
+          international_code: nil,
+          locationtype: Town::LEVEL,
+          boundingbox: nil
         },
-        on_duplicate: :update, unique_by: :user_id
+        on_duplicate: :update,
+        unique_by: :user_id
       )
     end
 

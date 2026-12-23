@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 # name: discourse-npn-locations
 # about: Tools for handling locations in Discourse (NPN fork of discourse-locations)
-# version: 7.2.0-npn.16
+# version: 7.2.0-npn.17
 # authors: Robert Barrow, Angus McLeod (fork maintained by David Kingham)
 # contact_emails: david@exploringexposure.com
 # url: https://github.com/davidkingham/discourse-npn-locations
@@ -55,11 +55,14 @@ after_initialize do
     ../lib/users_map.rb
   ].each { |path| load File.expand_path(path, __FILE__) }
 
-  def Locations.parse_geo_location(val)
-    return nil if val.blank? || val == "{}"
-    return val if val.is_a?(Hash)
+  require_relative "app/jobs/regular/locate_member_town"
 
-    val.is_a?(String) ? JSON.parse(val) : nil
+  def Locations.parse_geo_location(val)
+    return nil if val.blank?
+
+    # Some old places were stored as JSON inside a JSON string.
+    2.times { val = JSON.parse(val) if val.is_a?(String) }
+    val if val.is_a?(Hash) && val.present?
   rescue JSON::ParserError
     nil
   end
@@ -277,52 +280,41 @@ after_initialize do
     end
   end
 
-  # check latitude and longitude are included when updating users location or raise an error
+  reloadable_patch { ::User.prepend(Locations::UserExtension) }
+
+  # A place has to name a town, state or country. Only those are kept.
   register_modifier(
     :users_controller_update_user_params
-  ) do |result, current_user, params|
+  ) do |result, _current_user, params|
     raw = params.dig(:custom_fields, :geo_location)
     next result if raw.nil?
 
-    # Clear
-    if raw.blank? || raw == {} || raw == "{}"
-      result[:custom_fields] ||= {}
-      result[:custom_fields][:geo_location] = ""
-      next result
-    end
-
-    json_string =
-      case raw
-      when String
-        raw
-      when Hash, ActionController::Parameters
-        raw.to_h.to_json
-      else
-        raw.to_s
-      end
-
-    value_hash =
-      begin
-        JSON.parse(json_string)
-      rescue StandardError
-        nil
-      end
-    unless value_hash.is_a?(Hash) && value_hash["lat"].present? &&
-             value_hash["lon"].present?
-      raise Discourse::InvalidParameters.new, I18n.t("location.errors.invalid")
+    raw = raw.to_unsafe_h if raw.is_a?(ActionController::Parameters)
+    if raw.blank? || raw == "{}"
+      place = ""
+    elsif town = Locations::Town.names(raw)
+      place = town.to_json
+    else
+      # Preferences sends the stored place along with every other change. One
+      # from before, without names, mustn't get in the way of that.
+      stored =
+        UserCustomField
+          .joins(:user)
+          .where(name: Locations::Town::FIELD)
+          .where(users: { username_lower: User.normalize_username(params[:username]) })
+          .pick(:value)
+      place = stored if Locations.parse_geo_location(stored) == Locations.parse_geo_location(raw)
+      raise Discourse::InvalidParameters.new(I18n.t("location.errors.invalid")) if place.blank?
     end
 
     result[:custom_fields] ||= {}
-    result[:custom_fields][:geo_location] = json_string
-
+    result[:custom_fields][:geo_location] = place
     result
   end
 
   DiscourseEvent.on(:user_updated) do |*params|
-    user_id = params[0].id
-
     if SiteSetting.location_enabled
-      Locations::UserLocationProcess.upsert(user_id)
+      Locations::UserLocationProcess.sync(params[0].id)
     end
   end
 
@@ -342,18 +334,7 @@ after_initialize do
     prepend LocationsEdits
   end
 
-  unless Rails.env.test?
-    begin
-      Locations::Geocode.set_config
-    rescue StandardError
-      Locations::Geocode.revert_to_default_provider
-    end
-
-    # To be removed
-    if SiteSetting.location_geocoding_provider == "mapzen"
-      Locations::Geocode.revert_to_default_provider
-    end
-  end
+  Locations::Geocode.set_up unless Rails.env.test?
 
   add_model_callback(SiteSetting, :before_save) do
     if name == "location_geocoding_provider"

@@ -29,10 +29,24 @@ module(
     test("it goes away once a place is saved", async function (assert) {
       pretender.get("/locations/search", () =>
         response({
-          locations: [{ lat: "44.6", lon: "-124.0", address: "Exampleton" }],
+          locations: [
+            {
+              lat: "44.6",
+              lon: "-124.0",
+              address: "Example Park, Exampleton, United States",
+              city: "Exampleton",
+              country: "United States",
+            },
+          ],
         })
       );
-      pretender.put("/u/:username.json", () => response({ success: "OK" }));
+      let sent;
+      pretender.put("/u/eviltrout.json", ({ requestBody }) => {
+        sent = new URLSearchParams(requestBody).get(
+          "custom_fields[geo_location]"
+        );
+        return response({ success: "OK" });
+      });
 
       await render(<template><SetLocationPrompt /></template>);
       await fillIn(".location-selector-inline__input", "Exampleton");
@@ -40,6 +54,11 @@ module(
       await click(".set-location-prompt__save");
 
       assert.dom(PROMPT).doesNotExist();
+      assert.deepEqual(JSON.parse(sent), {
+        address: "Exampleton, United States",
+        city: "Exampleton",
+        country: "United States",
+      });
     });
 
     test("it goes away after Don't ask again", async function (assert) {

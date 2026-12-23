@@ -19,8 +19,6 @@ const TURN_MS = 4 * DAY_MS;
 // `submit` come from discourse-npn-submissions. Keep the same list in the photo
 // banner (see below), or it takes this one's place on these pages.
 const QUIET_PAGES = ["preferences", "setup", "submit", "topic"];
-// UI-only keys the selector attaches to results; not part of the stored location.
-const NON_GEO_KEYS = ["id", "geoAttrs", "showType", "provider"];
 
 // Site-wide banner prompting logged-in users with no saved location to add one,
 // so the users map stays current. Lets them set it inline via the geocoded
@@ -87,9 +85,7 @@ export default class SetLocationPrompt extends Component {
   }
 
   get canSave() {
-    return Boolean(
-      this.selectedGeo?.lat && this.selectedGeo?.lon && !this.saving
-    );
+    return Boolean(this.selectedGeo?.address && !this.saving);
   }
 
   get disabled() {
@@ -117,13 +113,11 @@ export default class SetLocationPrompt extends Component {
     this.saving = true;
     this.error = null;
 
-    const clean = { ...this.selectedGeo };
-    NON_GEO_KEYS.forEach((k) => delete clean[k]);
-
     try {
-      await this.updateCustomFields({ geo_location: JSON.stringify(clean) });
+      const town = this.selectedGeo;
+      await this.updateCustomFields({ geo_location: JSON.stringify(town) });
       // Flips hasLocation -> banner hides; also drives flags immediately.
-      this.currentUser.set("geo_location", clean);
+      this.currentUser.set("geo_location", town);
     } catch {
       this.error = i18n("location.set_location_prompt.error");
     } finally {

@@ -43,7 +43,7 @@ RSpec.describe "Composer default location" do
     sign_in(user)
   end
 
-  it "initialises the composer location from the user location" do
+  it "initialises the composer location from the town of the user" do
     category_page.visit(location_category)
     category_page.new_topic_button.click
 
@@ -53,7 +53,7 @@ RSpec.describe "Composer default location" do
 
     expect(page).to have_css(
       "#reply-control.open .location-label .d-button-label",
-      text: geo_location[:address],
+      text: "London, England, United Kingdom",
       wait: 10,
     )
   end

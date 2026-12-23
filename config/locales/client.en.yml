@@ -36,7 +36,7 @@ en:
       set_location_prompt:
         title: "Connect with photographers near you"
         message: "Add your city or general location to the NPN community map. You can update it anytime in Preferences."
-        helper: "City-level is plenty. Please don't enter a street address."
+        helper: "We only keep your town, state and country."
         placeholder: "Search for your city or town"
         save: "Add to map"
         saving: "Saving…"
@@ -116,7 +116,7 @@ en:
     user:
       map_location:
         title: "Map Location"
-        warning: Your location will be displayed publicly.
+        warning: "We only keep your town, state and country. They're shown publicly."
 
     directory:
       map:
