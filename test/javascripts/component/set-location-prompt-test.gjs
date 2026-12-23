@@ -95,14 +95,20 @@ module(
       ]);
     });
 
-    test("it stays off the Post page and Preferences", async function (assert) {
+    test("it stays off discussions and pages with a form", async function (assert) {
       const route = sinon.stub(this.router, "currentRouteName");
 
       route.value("discovery.latest");
       await render(<template><SetLocationPrompt /></template>);
       assert.dom(PROMPT).exists();
 
-      for (const name of ["submit", "preferences.account"]) {
+      for (const name of [
+        "topic.fromParams",
+        "topic.fromParamsNear",
+        "setup",
+        "submit",
+        "preferences.account",
+      ]) {
         route.value(name);
         await render(<template><SetLocationPrompt /></template>);
         assert.dom(PROMPT).doesNotExist(name);
