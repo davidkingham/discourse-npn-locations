@@ -53,6 +53,23 @@ RSpec.describe Jobs::LocateMemberTowns do
     expect(user.reload.custom_fields["geo_location"]).to eq(old_place.to_json)
   end
 
+  it "goes on when a name can't be stored" do
+    save(old_place.merge("countrycode" => "us\u0000"))
+    Locations::Geocode.stubs(:perform).returns([moab])
+
+    described_class.new.execute({})
+
+    expect(row).to have_attributes(latitude: 38.57, countrycode: nil)
+  end
+
+  it "goes on when one member's place can't be handled" do
+    save(old_place)
+    Locations::UserLocationProcess.stubs(:locate).raises(ArgumentError)
+    Locations::SavedPlaces.expects(:sync).once
+
+    described_class.new.execute({})
+  end
+
   it "looks again after another place is saved" do
     save(old_place)
     Locations::Geocode.stubs(:perform).returns([moab])

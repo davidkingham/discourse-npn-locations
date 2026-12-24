@@ -19,10 +19,16 @@ module ::Locations
         place
           .stringify_keys
           .slice(*NAMES, "countrycode")
-          .select { |_, value| value.is_a?(String) && value.present? }
+          .select { |_, value| text?(value) && value.present? }
       address = kept.values_at(*NAMES).compact.join(", ")
       { "address" => address, **kept } if address.present?
     end
+
+    # A name that the database can hold.
+    def self.text?(value)
+      value.is_a?(String) && value.valid_encoding? && value.exclude?("\u0000")
+    end
+    private_class_method :text?
 
     # Whether the point in a place came from `with_point`.
     def self.located?(place)

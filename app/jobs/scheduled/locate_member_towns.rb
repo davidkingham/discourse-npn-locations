@@ -31,6 +31,9 @@ module Jobs
             Rails.logger.warn("Members' towns weren't all found on the map: #{e.message}")
             break
           end
+        rescue StandardError => e
+          # One place mustn't hold up the rest. The message could hold the place.
+          Rails.logger.warn("A member's town wasn't found on the map: #{e.class}")
         end
     end
   end
