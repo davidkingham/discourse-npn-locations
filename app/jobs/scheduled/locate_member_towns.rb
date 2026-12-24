@@ -10,8 +10,13 @@ module Jobs
     MAX_ERRORS = 3
 
     def execute(_args)
-      return if !SiteSetting.location_enabled
+      locate if SiteSetting.location_enabled
+      ::Locations::SavedPlaces.sync
+    end
 
+    private
+
+    def locate
       errors = 0
       # In a random order, so that one the map service refuses can't hold up the rest.
       ::Locations::UserLocationProcess

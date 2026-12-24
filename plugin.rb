@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 # name: discourse-npn-locations
 # about: Tools for handling locations in Discourse (NPN fork of discourse-locations)
-# version: 7.2.0-npn.18
+# version: 7.2.0-npn.19
 # authors: Robert Barrow, Angus McLeod (fork maintained by David Kingham)
 # contact_emails: david@exploringexposure.com
 # url: https://github.com/davidkingham/discourse-npn-locations
@@ -46,6 +46,7 @@ after_initialize do
     ../app/models/location_country_default_site_setting.rb
     ../app/models/location_geocoding_language_site_setting.rb
     ../app/models/locations/user_location.rb
+    ../app/models/locations/place_copy.rb
     ../app/models/locations/topic_location.rb
     ../app/serializers/locations/geo_location_serializer.rb
     ../app/controllers/locations/geocode_controller.rb

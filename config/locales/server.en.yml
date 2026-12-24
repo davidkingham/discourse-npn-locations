@@ -39,6 +39,7 @@ en:
     location_layouts_map_show_avatar: "Enable user avatar in the layouts-map-widget (requires Layouts Plugin)."
     location_users_map: "Allow users to add a geocoded location which is displayed on a map in the Users section."
     location_users_visible_to_guests: "Let people who aren't signed in see members' towns: on the users map, on profiles and next to names."
+    location_shorten_saved_places: "Bring places that members saved earlier down to their town, state and country, within about 10 minutes. Turning this off within 30 days puts back the places that weren't changed since."
     location_user_avatar: "Show user avatar on location markers."
     location_users_map_limit: "Maximum number of users to show on the users map at one time."
     location_users_map_default: "Default to users map when navigating to 'Users'."

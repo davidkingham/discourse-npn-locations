@@ -7,6 +7,8 @@ module ::Locations
     FIELD = "geo_location"
     NAMES = %w[city state country].freeze
     LEVEL = "town"
+    # The map service doesn't know the town.
+    UNKNOWN = "unknown"
 
     # The names in a place, whatever else it holds. Nil when it has none.
     def self.names(place)

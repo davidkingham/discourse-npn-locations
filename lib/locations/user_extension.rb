@@ -5,15 +5,16 @@ module ::Locations
   # and by other plugins.
   module UserExtension
     def save_custom_fields(...)
+      stored = @custom_fields_orig&.[](Town::FIELD)
       place = @custom_fields&.[](Town::FIELD)
-      changed = place != @custom_fields_orig&.[](Town::FIELD)
+      changed = place != stored
       if changed
-        place = Town.to_store(place, @custom_fields_orig&.[](Town::FIELD))
+        place = Town.to_store(place, stored)
         @custom_fields[Town::FIELD] = place unless place.nil?
       end
 
       result = super
-      locate_town(place) if changed
+      place_saved(place, stored) if changed
       result
     end
 
@@ -24,7 +25,7 @@ module ::Locations
       stored = UserCustomField.where(user_id: id, name: Town::FIELD).pick(:value)
       place = Town.to_store(fields[key], stored)
       result = super(fields.merge(key => place))
-      locate_town(place)
+      place_saved(place, stored)
       result
     end
 
@@ -35,7 +36,8 @@ module ::Locations
 
     private
 
-    def locate_town(place)
+    def place_saved(place, stored)
+      SavedPlaces.forget(id) if place != stored
       return if place.blank? || Town.located?(place)
       Jobs.enqueue(Jobs::LocateMemberTown, user_id: id)
     end

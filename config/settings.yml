@@ -122,6 +122,8 @@ plugins:
   location_users_visible_to_guests:
     default: false
     client: true
+  location_shorten_saved_places:
+    default: false
   location_user_avatar:
     default: false
     client: true

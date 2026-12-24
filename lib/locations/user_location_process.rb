@@ -2,8 +2,6 @@
 
 module ::Locations
   class UserLocationProcess
-    UNKNOWN = "unknown"
-
     # Brings the member's row on the map in line with the place they saved.
     def self.sync(user_id)
       stored, saved_at = field(user_id).pick(:value, :updated_at)
@@ -19,11 +17,12 @@ module ::Locations
       stored, saved_at = field(user.id).pick(:value, :updated_at)
       place = Locations.parse_geo_location(stored)
       town = Town.names(place)
-      return if town.nil?
+      # SavedPlaces took the point away that could tell towns of the same name apart.
+      return if town.nil? || place["level"] == Town::UNKNOWN
       return upsert(user.id, place, updated_at: saved_at) if Town.located?(place)
 
       result = Town.find(user, town, near: point_of(place))
-      return upsert(user.id, town, locationtype: UNKNOWN, latitude: 0, longitude: 0) if result.nil?
+      return upsert(user.id, town, locationtype: Town::UNKNOWN, latitude: 0, longitude: 0) if result.nil?
 
       located = Town.with_point(town, result)
       if place == town
@@ -44,7 +43,8 @@ module ::Locations
         .joins("JOIN user_custom_fields place ON place.user_id = users.id")
         .joins("LEFT JOIN locations_user town ON town.user_id = users.id")
         .where("place.name = ? AND place.value LIKE '%{%:%}%'", Town::FIELD)
-        .where(<<~SQL, level: Town::LEVEL, unknown: UNKNOWN, retry_at: 1.week.ago)
+        .where("place.value NOT LIKE ?", "%\"level\":\"#{Town::UNKNOWN}\"%")
+        .where(<<~SQL, level: Town::LEVEL, unknown: Town::UNKNOWN, retry_at: 1.week.ago)
           town.id IS NULL
           OR town.locationtype IS NULL
           OR town.locationtype NOT IN (:level, :unknown)
@@ -92,6 +92,7 @@ module ::Locations
     def self.delete(user_id)
       location = ::Locations::UserLocation.find_by(user_id: user_id)
       location.delete if location
+      SavedPlaces.forget(user_id)
     end
 
     def self.search_users_from_user_location(user_id, distance)
