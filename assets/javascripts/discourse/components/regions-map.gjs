@@ -1,5 +1,6 @@
 /* global L */
 import Component from "@glimmer/component";
+import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { next } from "@ember/runloop";
@@ -7,6 +8,7 @@ import { service } from "@ember/service";
 import getURL from "discourse/lib/get-url";
 import { escapeExpression } from "discourse/lib/utilities";
 import { i18n } from "discourse-i18n";
+import loadLeaflet from "../lib/load-leaflet.js";
 import { generateMap } from "../lib/map-utilities";
 
 // A map of all regional chapters: a coverage circle + center marker per point,
@@ -14,8 +16,19 @@ import { generateMap } from "../lib/map-utilities";
 export default class RegionsMap extends Component {
   @service siteSettings;
 
+  @tracked notLoaded = false;
+
   @action
-  setup(container) {
+  async setup(container) {
+    const ready = await loadLeaflet();
+    if (this.isDestroying) {
+      return;
+    }
+    this.notLoaded = !ready;
+    if (!ready) {
+      return;
+    }
+
     const mapObjs = generateMap(this.siteSettings, {});
     container.appendChild(mapObjs.element);
 
@@ -65,6 +78,10 @@ export default class RegionsMap extends Component {
       {{didInsert this.setup}}
       id="regions-map"
       class="locations-map regions-map"
-    ></div>
+    >
+      {{#if this.notLoaded}}
+        <p class="map-not-loaded" role="alert">{{i18n "map.not_loaded"}}</p>
+      {{/if}}
+    </div>
   </template>
 }

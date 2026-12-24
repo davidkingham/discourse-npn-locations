@@ -9,6 +9,7 @@ import icon from "discourse/helpers/d-icon";
 import { ajax } from "discourse/lib/ajax";
 import { findOrResetCachedTopicList } from "discourse/lib/cached-topic-list";
 import { i18n } from "discourse-i18n";
+import loadLeaflet from "../lib/load-leaflet.js";
 import {
   addCircleMarkersToMap,
   addMarkersToMap,
@@ -28,6 +29,7 @@ export default class LocationMapComponent extends Component {
   @tracked expanded = false;
   @tracked showExpand = !this.args.disableExpand;
   @tracked showAttribution = false;
+  @tracked notLoaded = false;
   @tracked runSetup = true;
   @tracked locations = this.args.locations || [];
   @tracked filteredLocations = [];
@@ -42,20 +44,30 @@ export default class LocationMapComponent extends Component {
   @tracked searchFilterType = "name";
 
   @action
-  setup() {
-    this.getLocationData().then(() => {
-      if (!Object.keys(this.mapObjs).length) {
-        this.mapObjs = this.initializeMap();
-      }
-      this.onMapLoad();
-      this.locations = [];
-      this.gatherLocations();
+  async setup() {
+    const [ready] = await Promise.all([
+      loadLeaflet(),
+      this.getLocationData(),
+    ]);
+    if (this.isDestroying) {
+      return;
+    }
+    this.notLoaded = !ready;
+    if (!ready) {
+      return;
+    }
 
-      this.setupLocationMap();
+    if (!Object.keys(this.mapObjs).length) {
+      this.mapObjs = this.initializeMap();
+    }
+    this.onMapLoad();
+    this.locations = [];
+    this.gatherLocations();
 
-      // TODO handle sidebar
-      // triggered in sidebar-container component in layouts plugin
-    });
+    this.setupLocationMap();
+
+    // TODO handle sidebar
+    // triggered in sidebar-container component in layouts plugin
   }
 
   get isTopicListType() {
@@ -457,6 +469,9 @@ export default class LocationMapComponent extends Component {
   toggleAttribution() {
     const map = this.mapObjs.map;
     const attribution = this.mapObjs.attribution;
+    if (!map) {
+      return;
+    }
 
     if (!this.showAttribution) {
       map.addControl(attribution);
@@ -482,6 +497,10 @@ export default class LocationMapComponent extends Component {
   @action
   toggleExpand() {
     const map = this.mapObjs.map;
+    if (!map) {
+      return;
+    }
+
     this.expanded = !this.expanded;
 
     if (this.expanded) {
@@ -581,6 +600,9 @@ export default class LocationMapComponent extends Component {
       id="locations-map"
       class="locations-map {{if this.expanded 'expanded'}}"
     >
+      {{#if this.notLoaded}}
+        <p class="map-not-loaded" role="alert">{{i18n "map.not_loaded"}}</p>
+      {{/if}}
       {{#if this.showExpand}}
         <button
           class="widget-button btn btn-map map-expand"

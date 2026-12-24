@@ -249,6 +249,22 @@ RSpec.describe "Topic map" do
     context "when on a phone", mobile: true do
       include_examples "a map that opens and closes"
     end
+
+    it "says when the map can't be loaded, and opens the next time" do
+      page.driver.with_browser_page do |browser_page|
+        browser_page.route(/leaflet/, ->(route, _) { route.abort })
+        page.visit(topic.relative_url)
+        find(".location-topic-map button").click
+        expect(page).to have_css(".locations-map", text: I18n.t("js.map.not_loaded"))
+        browser_page.unroute(/leaflet/)
+      end
+
+      find(outside).click
+      expect(topic_map_page.has_no_map?).to eq(true)
+      find(".location-topic-map button").click
+      expect(topic_map_page.has_small_map?).to eq(true)
+      expect(page).to have_no_text(I18n.t("js.map.not_loaded"))
+    end
   end
 
   context "with the map on a profile" do
