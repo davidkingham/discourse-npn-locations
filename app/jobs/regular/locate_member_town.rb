@@ -8,22 +8,7 @@ module Jobs
 
     def execute(args)
       user = User.find_by(id: args[:user_id])
-      return if user.nil?
-
-      field = UserCustomField.where(user_id: user.id, name: ::Locations::Town::FIELD)
-      stored = field.pick(:value)
-      town = ::Locations::Town.names(stored)
-      return if town.nil? || ::Locations::Town.located?(stored)
-
-      result = ::Locations::Town.find(user, town)
-      return if result.nil?
-
-      # Only if the member hasn't saved another place meanwhile.
-      field.where(value: stored).update_all(
-        value: ::Locations::Town.with_point(town, result).to_json,
-        updated_at: Time.zone.now,
-      )
-      ::Locations::UserLocationProcess.sync(user.id)
+      ::Locations::UserLocationProcess.locate(user) if user
     end
   end
 end

@@ -116,11 +116,13 @@ en:
     user:
       map_location:
         title: "Map Location"
-        warning: "We only keep your town, state and country. They're shown publicly."
+        warning: "We only keep your town, state and country. People who are signed in can see them."
+        warning_public: "We only keep your town, state and country. They're shown publicly."
 
     directory:
       map:
         title: "Users Map"
+        guests: "Log in to see where our members are."
         user_prefs_link:
           title: Takes you to your profile so that you can add or edit your location
           text: Update My Location

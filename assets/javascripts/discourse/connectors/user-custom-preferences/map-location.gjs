@@ -1,7 +1,7 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { array } from "@ember/helper";
-import { action, set } from "@ember/object";
+import { action, get, set } from "@ember/object";
 import { service } from "@ember/service";
 import icon from "discourse/helpers/d-icon";
 import { i18n } from "discourse-i18n";
@@ -12,33 +12,23 @@ export default class UserCustomPrefsMapLocation extends Component {
 
   @tracked error = null;
 
-  get parsedGeoLocation() {
-    const raw = this.args.model?.custom_fields?.geo_location;
+  // The place that was picked here ("" when cleared), or else the saved one.
+  // `custom_fields` only holds it after a pick, so other preferences are saved
+  // without it.
+  get location() {
+    const { model } = this.args;
+    const picked = get(model, "custom_fields.geo_location");
 
-    if (!raw || raw === "{}") {
-      return null;
+    if (picked === undefined) {
+      return get(model, "geo_location") || null;
     }
+    return picked ? JSON.parse(picked) : null;
+  }
 
-    // already an object (older data / older clients)
-    if (typeof raw === "object") {
-      return Object.keys(raw).length ? raw : null;
-    }
-
-    // JSON string
-    if (typeof raw === "string") {
-      try {
-        const parsed = JSON.parse(raw);
-        return parsed &&
-          typeof parsed === "object" &&
-          Object.keys(parsed).length
-          ? parsed
-          : null;
-      } catch {
-        return null;
-      }
-    }
-
-    return null;
+  get warning() {
+    return this.siteSettings.location_users_visible_to_guests
+      ? "user.map_location.warning_public"
+      : "user.map_location.warning";
   }
 
   @action
@@ -75,7 +65,7 @@ export default class UserCustomPrefsMapLocation extends Component {
             }}</label>
           <div class="controls location-selector-container">
             <LocationSelector
-              @location={{this.parsedGeoLocation}}
+              @location={{this.location}}
               @onChangeCallback={{this.updateLocation}}
               class="input-xxlarge location-selector"
               @searchError={{this.searchError}}
@@ -91,7 +81,7 @@ export default class UserCustomPrefsMapLocation extends Component {
               {{this.error}}
             {{else}}
               {{icon "circle-exclamation"}}
-              {{i18n "user.map_location.warning"}}
+              {{i18n this.warning}}
             {{/if}}
           </div>
         </div>

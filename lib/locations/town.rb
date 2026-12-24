@@ -43,18 +43,62 @@ module ::Locations
       town.merge("lat" => result.latitude, "lon" => result.longitude, "level" => LEVEL)
     end
 
+    # What `guardian` may see of a member's place, whatever is stored: the names,
+    # and the point if it's the town's.
+    def self.shown(user, guardian, point: true)
+      return if user.nil? || !shown_to?(guardian)
+      # In a list that was loaded without the places.
+      return if user.custom_fields_preloaded? && !user.custom_field_preloaded?(FIELD)
+
+      stored = user.custom_fields[FIELD]
+      town = names(stored)
+      return town if town.nil? || !point
+
+      place = Locations.parse_geo_location(stored)
+      place = user.location_town&.to_town if !located?(place)
+      names(place) == town ? town.merge(place.slice("lat", "lon")) : town
+    end
+
+    # Guests see no places, unless an admin turns that on.
+    def self.shown_to?(guardian)
+      guardian&.authenticated? || SiteSetting.location_users_visible_to_guests
+    end
+
     # The map service's answer for a town, asked by name. Nil when it has none.
-    def self.find(user, town)
-      results =
-        Geocode.search(user, { "query" => town["address"] })[:locations].select do |result|
-          NAMES.all? do |name|
-            town[name].nil? || town[name].casecmp?(result.public_send(name).to_s)
-          end
-        end
+    # `near` is the point of an old place. Several towns can have the same names,
+    # and the closest one is meant. It also helps when the names were in another
+    # language: a town by that name close to it counts too.
+    def self.find(user, town, near: nil)
+      results = Geocode.search(user, { "query" => town["address"] })[:locations].to_a
+      results = results.select { |result| close?(near, result) } if near && town["city"]
 
       # The town itself comes before a street or a park in it.
       first_name = town.values_at(*NAMES).compact.first
-      results.find { |result| result.address.to_s.start_with?(first_name) } || results.first
+      towns, others = results.partition { |result| named?(first_name, result) }
+      towns = towns.sort_by { |result| distance(near, result) } if near
+
+      (towns + others).find { |result| same_names?(town, result) } ||
+        towns.find { |result| near && close?(near, result) }
     end
+
+    def self.named?(name, result)
+      result.address.to_s.split(",").first.to_s.strip.casecmp?(name)
+    end
+    private_class_method :named?
+
+    def self.same_names?(town, result)
+      NAMES.all? { |name| town[name].nil? || town[name].casecmp?(result.public_send(name).to_s) }
+    end
+    private_class_method :same_names?
+
+    def self.close?(point, result)
+      distance(point, result) < 50
+    end
+    private_class_method :close?
+
+    def self.distance(point, result)
+      Geocoder::Calculations.distance_between(point, result.coordinates, units: :km)
+    end
+    private_class_method :distance
   end
 end

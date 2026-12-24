@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 # name: discourse-npn-locations
 # about: Tools for handling locations in Discourse (NPN fork of discourse-locations)
-# version: 7.2.0-npn.17
+# version: 7.2.0-npn.18
 # authors: Robert Barrow, Angus McLeod (fork maintained by David Kingham)
 # contact_emails: david@exploringexposure.com
 # url: https://github.com/davidkingham/discourse-npn-locations
@@ -56,6 +56,7 @@ after_initialize do
   ].each { |path| load File.expand_path(path, __FILE__) }
 
   require_relative "app/jobs/regular/locate_member_town"
+  require_relative "app/jobs/scheduled/locate_member_towns"
 
   def Locations.parse_geo_location(val)
     return nil if val.blank?
@@ -147,14 +148,28 @@ after_initialize do
     User.preloaded_custom_fields << "geo_location"
   end
 
+  # A member's place goes out only through `Locations::Town.shown`. So it stays
+  # off the lists of public fields that Discourse sends along by itself, also
+  # when an admin adds it to `public_user_custom_fields`.
+  reloadable_patch do
+    ::User.singleton_class.prepend(Locations::UserClassExtension)
+    ::User.has_one :location_town, class_name: "Locations::UserLocation"
+  end
+  register_user_cards_preloaded_custom_field(Locations::Town::FIELD)
+
+  public_fields = SiteSetting.public_user_custom_fields.split("|")
+  if public_fields.delete(Locations::Town::FIELD)
+    SiteSetting.public_user_custom_fields = public_fields.join("|")
+  end
+
   add_to_serializer(:user, :geo_location, respect_plugin_enabled: false) do
-    Locations.parse_geo_location(object.custom_fields["geo_location"])
+    Locations::Town.shown(object, scope)
   end
 
   # Exposed on the current user so the "set your location" prompt can tell
   # whether the logged-in user already has a location.
   add_to_serializer(:current_user, :geo_location, respect_plugin_enabled: false) do
-    Locations.parse_geo_location(object.custom_fields["geo_location"])
+    Locations::Town.shown(object, scope)
   end
 
   # Per-user permanent opt-out of the "set your location" prompt, for users who
@@ -204,28 +219,22 @@ after_initialize do
   add_to_serializer(
     :user_card,
     :geo_location,
-    include_condition: -> do
-      Locations.parse_geo_location(
-        object.custom_fields["geo_location"]
-      ).present?
-    end
-  ) { Locations.parse_geo_location(object.custom_fields["geo_location"]) }
+    include_condition: -> { Locations::Town.shown(object, scope).present? }
+  ) { Locations::Town.shown(object, scope) }
 
+  # Where Discourse sends the public fields with a post. It would leave them out
+  # when there are none on its list.
   add_to_serializer(
     :post,
     :user_custom_fields,
-    respect_plugin_enabled: false
+    respect_plugin_enabled: false,
+    include_condition: -> { @topic_view.present? }
   ) do
-    public_keys = SiteSetting.public_user_custom_fields.split("|")
-    user_fields = object.user&.custom_fields || {}
+    fields = object.user&.custom_fields || {}
+    public_keys = SiteSetting.public_user_custom_fields.split("|") - [Locations::Town::FIELD]
+    town = Locations::Town.shown(object.user, scope, point: false)
 
-    out = {}
-    public_keys.each do |k|
-      v = user_fields[k]
-      out[k] = (k == "geo_location" ? Locations.parse_geo_location(v) : v)
-    end
-
-    out
+    fields.slice(*public_keys).merge({ Locations::Town::FIELD => town }.compact)
   end
 
   require_dependency "directory_item_serializer"
@@ -233,19 +242,14 @@ after_initialize do
     attributes :geo_location
 
     def geo_location
-      object.custom_fields["geo_location"]
+      Locations::Town.shown(object, scope)&.to_json
     end
 
+    # Only for the map, see lib/users_map.rb
     def include_geo_location?
-      SiteSetting.location_users_map
+      @options[:users_map]
     end
   end
-
-  public_user_custom_fields = SiteSetting.public_user_custom_fields.split("|")
-  if public_user_custom_fields.exclude?("geo_location")
-    public_user_custom_fields.push("geo_location")
-  end
-  SiteSetting.public_user_custom_fields = public_user_custom_fields.join("|")
 
   PostRevisor.track_topic_field(:location) do |tc, location|
     category_supports_locations = tc.topic.category&.custom_fields&.[]("location_enabled")
@@ -328,6 +332,7 @@ after_initialize do
     module LocationsEdits
       def make_anonymous
         super
+        UserCustomField.where(user_id: @user_id, name: ::Locations::Town::FIELD).delete_all
         ::Locations::UserLocationProcess.delete(@user_id)
       end
     end

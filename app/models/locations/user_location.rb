@@ -14,6 +14,20 @@ module ::Locations
     reverse_geocoded_by :latitude, :longitude
     after_validation :reverse_geocode
 
+    # The town with its point. Nil when the point isn't known to be the town's.
+    def to_town
+      return if locationtype != Town::LEVEL
+
+      {
+        "city" => city,
+        "state" => state,
+        "country" => country,
+        "countrycode" => countrycode,
+        "lat" => latitude,
+        "lon" => longitude,
+      }
+    end
+
     def address
       [street, city, state, postalcode, country].compact.join(', ')
     end

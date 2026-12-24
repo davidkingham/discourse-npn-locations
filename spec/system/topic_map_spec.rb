@@ -261,7 +261,14 @@ RSpec.describe "Topic map" do
       UserCustomField.create!(
         user_id: user.id,
         name: "geo_location",
-        value: { lat: "12.9716", lon: "77.5946", address: "Paris, France" }.to_json,
+        value: {
+          lat: "12.9716",
+          lon: "77.5946",
+          address: "Paris, France",
+          city: "Paris",
+          country: "France",
+          level: "town",
+        }.to_json,
       )
     end
 

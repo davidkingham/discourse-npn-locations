@@ -54,9 +54,7 @@ function userWithGeoLocation() {
   return {
     username: "demetria_gutmann",
     id: 134,
-    custom_fields: {
-      geo_location: USER_GEO_LOCATION,
-    },
+    geo_location: USER_GEO_LOCATION,
   };
 }
 

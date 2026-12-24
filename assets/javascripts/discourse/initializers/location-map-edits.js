@@ -1,6 +1,7 @@
 import { computed } from "@ember/object";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { i18n } from "discourse-i18n";
+import { canSeeUsersMap } from "../lib/users-map";
 
 const PLUGIN_ID = "locations-plugin";
 
@@ -20,11 +21,7 @@ export default {
         });
       }
 
-      if (
-        siteSettings.location_users_map &&
-        siteSettings.enable_user_directory &&
-        !(!currentUser && siteSettings.hide_user_profiles_from_public)
-      ) {
+      if (canSeeUsersMap(siteSettings, currentUser)) {
         api.addCommunitySectionLink({
           name: "users map",
           route: "locations.users-map",

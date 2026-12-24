@@ -119,6 +119,9 @@ plugins:
   location_users_map:
     default: false
     client: true
+  location_users_visible_to_guests:
+    default: false
+    client: true
   location_user_avatar:
     default: false
     client: true

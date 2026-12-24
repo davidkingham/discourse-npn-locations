@@ -59,7 +59,7 @@ RSpec.describe "User can manage their location" do
       user_preferences_profile_page.visit(user)
       expect(page).to have_css(".user-location-selector")
       expect(location_selector).to have_selected_location_with_string(
-        address_string
+        "Liverpool, United Kingdom"
       )
 
       topic_page.visit_topic(topic)
@@ -69,7 +69,7 @@ RSpec.describe "User can manage their location" do
       )
 
       user_preferences_profile_page.visit(user)
-      location_selector.remove_location(address_string)
+      location_selector.remove_location("Liverpool, United Kingdom")
       expect(location_selector).to have_no_selected_locations
       user_preferences_profile_page.save
       page.refresh

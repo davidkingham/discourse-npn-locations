@@ -97,7 +97,7 @@ RSpec.describe Jobs::LocateMemberTown do
     described_class.new.execute(user_id: user.id)
 
     expect(stored).to eq(town)
-    expect(Locations::UserLocation.exists?(user_id: user.id)).to eq(false)
+    expect(Locations::UserLocation.find_by(user_id: user.id).to_town).to eq(nil)
   end
 
   it "leaves a place that was saved or cleared meanwhile" do
