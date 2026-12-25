@@ -45,10 +45,7 @@ export default class LocationMapComponent extends Component {
 
   @action
   async setup() {
-    const [ready] = await Promise.all([
-      loadLeaflet(),
-      this.getLocationData(),
-    ]);
+    const [ready] = await Promise.all([loadLeaflet(), this.getLocationData()]);
     if (this.isDestroying) {
       return;
     }
