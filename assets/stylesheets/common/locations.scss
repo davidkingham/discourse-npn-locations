@@ -110,6 +110,14 @@
   position: relative;
   border: 1px solid var(--primary-low);
 
+  // Hides the page behind it until the map is there
+  background: var(--secondary);
+
+  .map-not-loaded {
+    margin: 0;
+    padding: 1em;
+  }
+
   .avatar-wrapper {
     position: absolute;
     top: 3px;

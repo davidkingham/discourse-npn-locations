@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 # name: discourse-npn-locations
 # about: Tools for handling locations in Discourse (NPN fork of discourse-locations)
-# version: 7.2.0-npn.19
+# version: 7.2.0-npn.21
 # authors: Robert Barrow, Angus McLeod (fork maintained by David Kingham)
 # contact_emails: david@exploringexposure.com
 # url: https://github.com/davidkingham/discourse-npn-locations
@@ -18,8 +18,6 @@ register_asset "stylesheets/common/locations.scss"
 register_asset "stylesheets/desktop/locations.scss", :desktop
 register_asset "stylesheets/mobile/locations.scss", :mobile
 register_asset "lib/leaflet/leaflet.css"
-register_asset "lib/leaflet/leaflet.js"
-register_asset "lib/leaflet/leaflet.markercluster.js"
 register_asset "lib/leaflet/MarkerCluster.css"
 register_asset "lib/leaflet/MarkerCluster.Default.css"
 
