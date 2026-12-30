@@ -64,7 +64,7 @@ RSpec.describe Jobs::LocateMemberTowns do
 
   it "goes on when one member's place can't be handled" do
     save(old_place)
-    Locations::UserLocationProcess.stubs(:locate).raises(ArgumentError)
+    Locations::Geocode.expects(:perform).raises(ArgumentError)
     Locations::SavedPlaces.expects(:sync).once
 
     described_class.new.execute({})
