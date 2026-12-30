@@ -88,6 +88,30 @@ module PageObjects
         JS
       end
 
+      def has_map_below_button?
+        try_until_success do
+          expect(
+            page.evaluate_script(<<~JS),
+              (() => {
+                const map = document.querySelector(".locations-map").getBoundingClientRect();
+                const button = document.querySelector(".location-topic-map button");
+                const { bottom } = button.getBoundingClientRect();
+                return (
+                  map.top >= bottom &&
+                  map.top <= bottom + 20 &&
+                  map.left >= 0 &&
+                  map.right <= window.innerWidth &&
+                  map.height >= 200 &&
+                  map.height <= window.innerHeight / 2 + 2 &&
+                  document.documentElement.scrollWidth <= window.innerWidth
+                );
+              })()
+            JS
+          ).to eq(true)
+        end
+        true
+      end
+
       def has_map?
         page.has_css?(".map-component.map-container", wait: 10) &&
           page.has_css?(".locations-map .leaflet-container", wait: 10)

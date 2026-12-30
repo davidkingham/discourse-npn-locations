@@ -244,9 +244,23 @@ RSpec.describe "Topic map" do
       expect(topic_map_page.has_small_map?).to eq(true)
     end
 
+    it "opens below its button, and the button closes it" do
+      open_map
+      expect(topic_map_page.has_map_below_button?).to eq(true)
+      expect(topic_map_page.has_uncovered_header?).to eq(true)
+
+      find(".location-topic-map button").click
+      expect(topic_map_page.has_no_map?).to eq(true)
+    end
+
     include_examples "a map that opens and closes"
 
     context "when on a phone", mobile: true do
+      it "opens below its button, inside the screen" do
+        open_map
+        expect(topic_map_page.has_map_below_button?).to eq(true)
+      end
+
       include_examples "a map that opens and closes"
     end
 

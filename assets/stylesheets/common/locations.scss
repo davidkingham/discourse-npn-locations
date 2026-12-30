@@ -509,29 +509,13 @@
   }
 }
 
-.location-details {
+// The map of a topic opens right below its button
+#main-outlet .location-label-container:has(> .map-container) {
   position: relative;
-  margin-top: 7px;
 
-  .location-label-container {
-    display: flex;
-    align-items: center;
-
-    .location-label {
-      line-height: 18px;
-      max-width: 500px;
-      display: inline-block;
-
-      .fa {
-        margin-right: 4px;
-      }
-    }
-
-    .location-topic-map {
-      white-space: nowrap;
-      position: relative;
-      display: inline-block;
-      margin-left: 8px;
-    }
+  .map-container {
+    top: 100%;
+    z-index: z("dropdown");
+    height: clamp(250px, 50vh, 400px);
   }
 }
